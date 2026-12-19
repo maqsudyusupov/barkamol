@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# O'zgaruvchan ma'lumot — GitHub'ga yuborilmaydi
+/data/*
+!/data/.gitkeep
+!/data/README.txt
+backend/data/
+*.db
+*.db-wal
+*.db-shm

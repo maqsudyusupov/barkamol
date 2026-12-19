@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090c1f">
+  <title>Barkamol Avto Maktab</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Barkamol">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/glass.css">
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <button id="menu-btn" class="icon-btn" type="button" aria-label="Menyuni ochish" aria-expanded="false" aria-controls="drawer" hidden></button>
+    <a class="brand" href="#/" aria-label="Barkamol Avto Maktab"><span class="brand-mark" id="brand-mark"></span><span class="brand-t">Barkamol</span></a>
+    <span class="spacer"></span>
+    <button id="bell" class="icon-btn bell" type="button" aria-label="Xabarlar" hidden><span id="bell-ic"></span><span id="bell-dot" class="dot" hidden></span></button>
+    <span class="vsep" aria-hidden="true"></span>
+    <button id="theme" class="icon-btn" type="button" aria-label="Kun / tun rejimi"></button>
+  </header>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="drawer" class="drawer" aria-label="Asosiy menyu" aria-hidden="true">
+    <div class="drawer-head"><a id="who" class="who-link" href="#/profile" aria-label="Profilim"><span id="who-ava"></span><span class="who-text"><strong id="who-name"></strong><small id="who-sub"></small></span></a>
+      <button id="drawer-close" class="icon-btn" type="button" aria-label="Menyuni yopish"></button></div>
+    <nav id="nav" class="drawer-nav" aria-label="Bo'limlar"></nav>
+    <div class="drawer-foot"><button id="logout" class="btn ghost" type="button">Akkauntdan chiqish</button></div>
+  </aside>
+
+  <main id="app">
+    <section id="view-login" class="card narrow" hidden>
+      <div class="auth-brand"><span class="brand-mark"></span><strong>Barkamol Avto Maktab</strong></div>
+      <h1>Tizimga kirish</h1>
+      <form id="login-form" autocomplete="on">
+        <label class="field"><span class="lbl">Login</span><input id="username" name="username" autocomplete="username" required></label>
+        <label class="field"><span class="lbl">Parol</span><input id="password" name="password" type="password" autocomplete="current-password" required></label>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <button class="btn block" type="submit">Kirish</button>
+      </form>
+      <div class="login-alt">
+        <span class="muted">Hali akkauntingiz yo'qmi?</span>
+        <a class="btn ghost block" id="no-account" href="/#aloqa">Aloqa bo'limiga o'tish</a>
+        <a class="back-link" href="/">← Bosh sahifaga qaytish</a>
+      </div>
+    </section>
+
+    <section id="view-change" class="card narrow" hidden>
+      <div class="auth-brand"><span class="brand-mark"></span><strong>Barkamol Avto Maktab</strong></div>
+      <h1>Yangi parol o'rnating</h1>
+      <p class="muted">Parolni almashtiring.</p>
+      <form id="change-form">
+        <label class="field"><span class="lbl">Joriy parol</span><input id="cur-pass" type="password" autocomplete="current-password" required></label>
+        <label class="field"><span class="lbl">Yangi parol (kamida 8 belgi)</span><input id="new-pass" type="password" autocomplete="new-password" minlength="8" required></label>
+        <p id="change-error" class="error" role="alert" hidden></p>
+        <button class="btn block" type="submit">Saqlash</button>
+      </form>
+    </section>
+
+    <div id="view" tabindex="-1" hidden></div>
+  </main>
+
+  <nav id="tabbar" class="tabbar" aria-label="Tezkor menyu"></nav>
+
+  <script src="js/icons.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

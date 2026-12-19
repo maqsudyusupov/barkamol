@@ -1,0 +1,22 @@
+# /etc/systemd/system/barkamol.service  (install.sh / update.sh o'zi o'rnatadi)
+[Unit]
+Description=Barkamol Avto Maktab
+After=network.target
+
+[Service]
+User=barkamol
+Group=barkamol
+WorkingDirectory=/opt/barkamol/current/backend
+EnvironmentFile=/etc/barkamol.env
+# 1 ishchi jarayon: SQLite (WAL) uchun yetarli va Battle fon vazifasi takrorlanmaydi. Access-log o'chirilgan (faqat ogohlantirish/xatolar yoziladi).
+ExecStart=/opt/barkamol/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --no-access-log --log-level warning
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

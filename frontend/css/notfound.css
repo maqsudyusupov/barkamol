@@ -1,0 +1,5 @@
+.nf { min-height: 100vh; display: grid; align-content: center; justify-items: center; text-align: center; gap: 4px; padding: 32px 16px; max-width: 560px; margin: 0 auto; }
+.nf-art { width: min(260px, 70vw); height: auto; margin-bottom: 12px; }
+.nf h1 { font-size: clamp(1.6rem, 6vw, 2.4rem); margin-bottom: 6px; }
+.nf .lead { margin: 6px auto 0; }
+.nf .cta { justify-content: center; margin-top: 24px; }

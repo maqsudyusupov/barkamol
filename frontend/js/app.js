@@ -1,0 +1,285 @@
+"use strict";
+/* Ilova qobig'i: kirish, parol almashtirish, rol bo'yicha menyu, xabarlar, mavzu. */
+
+const NAV = {
+  student: [["/", "Bosh sahifa"], ["/start", "Test va imtihon"], ["/battles", "Battle"], ["/people", "Do'stlar"], ["/tickets", "Biletlar"], ["/mistakes", "Xatolarim"], ["/signs", "Yo'l belgilari"], ["/leaderboard", "Reyting"], ["/analytics", "Tahlil"], ["/lessons", "Darslar"], ["/materials", "Materiallar"], ["/history", "Natijalar"], ["/finance", "To'lovlar"], ["/attendance", "Davomat"]],
+  teacher: [["/", "Guruhlarim"], ["/teacher/practice", "Test yechish"], ["/manage/questions", "Savollar"], ["/manage/tests", "Testlar"], ["/manage/tickets", "Biletlar"], ["/manage/lessons", "Darslar"], ["/manage/materials", "Materiallar"], ["/manage/trash", "Savat"], ["/teacher/message", "Xabar yuborish"]],
+  founder: [["/", "Boshqaruv"], ["/f/users", "Foydalanuvchilar"], ["/f/structure", "Tuzilma"], ["/f/finance", "Moliya"], ["/f/exams", "Imtihon profillari"], ["/f/approvals", "Tasdiqlash"], ["/f/rating", "Reyting"],
+    ["/manage/questions", "Savollar"], ["/manage/tests", "Testlar"], ["/manage/tickets", "Biletlar"], ["/f/signs", "Yo'l belgilari"], ["/manage/lessons", "Darslar"], ["/manage/materials", "Materiallar"], ["/f/attendance", "Davomat"], ["/manage/trash", "Savat"], ["/f/popups", "Popup xabarlar"], ["/f/system", "Tizim"]],
+};
+NAV.developer = [...NAV.founder.slice(0, -1), ["/f/medals", "Medallar"], NAV.founder[NAV.founder.length - 1]];
+for (const k of Object.keys(NAV)) NAV[k] = [...NAV[k], ["/help", "Yordam"]];   // Profil: menyu tepasidagi ism/avatar orqali
+
+/* Menyu ikonkalari */
+const NAV_ICON = { "/start": "clipboard-text", "/battles": "sword", "/people": "users", "/tickets": "ticket", "/mistakes": "warning-circle", "/signs": "traffic-sign", "/leaderboard": "trophy", "/analytics": "chart-line-up",
+  "/lessons": "graduation-cap", "/materials": "folder-open", "/history": "clock-counter-clockwise", "/finance": "wallet", "/attendance": "calendar-check", "/teacher/practice": "play-circle", "/manage/questions": "question",
+  "/manage/tests": "clipboard-text", "/manage/tickets": "ticket", "/manage/lessons": "graduation-cap", "/manage/materials": "folder-open", "/manage/trash": "trash", "/teacher/message": "paper-plane-tilt",
+  "/f/users": "users", "/f/structure": "tree-structure", "/f/finance": "wallet", "/f/exams": "seal-check", "/f/approvals": "stamp", "/f/rating": "trophy", "/f/signs": "traffic-sign", "/f/attendance": "calendar-check",
+  "/f/popups": "megaphone", "/f/system": "gear", "/f/medals": "medal", "/help": "lifebuoy", "/profile": "user-circle" };
+const HOME_ICON = { student: "house", teacher: "users-three", founder: "squares-four", developer: "squares-four" };
+const TAB_ITEMS = {   // pastki tezkor menyu (telefon): 4 ta asosiy bo'lim + «Yana»
+  student: [["/", "Asosiy", "house"], ["/start", "Test", "clipboard-text"], ["/lessons", "Darslar", "graduation-cap"], ["/leaderboard", "Reyting", "trophy"]],
+  teacher: [["/", "Guruhlar", "users-three"], ["/teacher/practice", "Mashq", "play-circle"], ["/manage/tests", "Testlar", "clipboard-text"], ["/manage/lessons", "Darslar", "graduation-cap"]],
+  founder: [["/", "Boshqaruv", "squares-four"], ["/f/users", "Odamlar", "users"], ["/f/finance", "Moliya", "wallet"], ["/manage/tests", "Testlar", "clipboard-text"]],
+};
+TAB_ITEMS.developer = TAB_ITEMS.founder;
+function navIcon(name) {
+  const off = icon(name, { cls: "off" }), on = ICON_PATHS[name] && ICON_PATHS[name][1] ? icon(name, { fill: true, cls: "on" }) : null;
+  return h("span", { class: "nav-ic" }, off, on);
+}
+
+let unreadTimer = null;
+
+function showOnly(id) {
+  for (const v of ["view-login", "view-change", "view"]) $("#" + v).hidden = v !== id;
+}
+
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const mt = document.querySelectorAll('meta[name="theme-color"]'); mt.forEach((m) => { m.removeAttribute("media"); m.content = t === "dark" ? "#090c1f" : "#f7f1ff"; });
+  try { localStorage.setItem("bam-theme", t); } catch (_) {}
+}
+function initTheme() {
+  let t = null;
+  try { t = localStorage.getItem("bam-theme"); } catch (_) {}
+  if (t !== "light") t = "dark";   // tun rejimi — asosiy
+  setTheme(t);
+}
+
+function chrome(loggedIn) {
+  const u = state.user;
+  const ready = loggedIn && u && !u.must_change_password && u.status !== "blocked";
+  $("#bell").hidden = !ready;
+  $("#menu-btn").hidden = !loggedIn;
+  const full = u ? [u.first_name, u.last_name].filter(Boolean).join(" ") : "";
+  clear($("#who-ava")).append(loggedIn && u ? avatarEl(u.avatar, full || u.username) : null);
+  $("#who-name").textContent = loggedIn && u ? (full || u.username) : "";
+  $("#who-sub").textContent = loggedIn && u ? `@${u.username} · ${ROLE[u.role] || u.role}` : "";
+  document.body.classList.toggle("has-nav", !!(loggedIn && u && !u.must_change_password));
+  if (!loggedIn) closeDrawer();
+}
+function initChrome() {   // statik ikonkalar
+  document.querySelectorAll(".brand-mark").forEach((m) => m.append(icon("steering-wheel", { fill: true })));
+  $("#menu-btn").append(icon("list")); $("#drawer-close").append(icon("x")); $("#bell-ic").append(icon("bell"));
+  $("#theme").append(icon("moon-stars", { cls: "ico-moon" }), icon("sun", { cls: "ico-sun" }));
+  const lo = $("#logout"); lo.textContent = ""; lo.append(icon("sign-out"), h("span", { class: "lbl-t", text: "Akkauntdan chiqish" }));
+}
+
+function buildNav() {
+  const nav = clear($("#nav"));
+  const items = state.user.status === "blocked" ? [["/", "Akkaunt holati"], ["/help", "Yordam"]] : NAV[state.user.role] || [];
+  for (const [path, label] of items) nav.append(h("a", { href: "#" + path }, navIcon(path === "/" ? HOME_ICON[state.user.role] || "house" : NAV_ICON[path] || "circle"), h("span", { class: "nav-t", text: label })));
+  buildTabbar();
+  if (typeof refreshFriendBadge === "function") refreshFriendBadge();
+}
+
+function buildTabbar() {
+  const bar = clear($("#tabbar")), u = state.user;
+  if (!u || u.status === "blocked") return;
+  for (const [path, label, ic] of TAB_ITEMS[u.role] || []) bar.append(h("a", { href: "#" + path }, navIcon(ic), h("span", { class: "nav-t", text: label })));
+  bar.append(h("button", { type: "button", "aria-label": "Barcha bo'limlar", onclick: openDrawer }, navIcon("list"), h("span", { class: "nav-t", text: "Yana" })));
+}
+
+/* ---------- ochiladigan menyu (3 chiziq) ---------- */
+function openDrawer() {
+  $("#drawer").classList.add("open"); $("#drawer").setAttribute("aria-hidden", "false");
+  $("#drawer-backdrop").hidden = false; $("#menu-btn").setAttribute("aria-expanded", "true");
+  document.body.classList.add("drawer-open");
+  const a = $("#nav a.active") || $("#nav a"); if (a) a.focus({ preventScroll: true });
+}
+function closeDrawer() {
+  $("#drawer").classList.remove("open"); $("#drawer").setAttribute("aria-hidden", "true");
+  $("#drawer-backdrop").hidden = true; $("#menu-btn").setAttribute("aria-expanded", "false");
+  document.body.classList.remove("drawer-open");
+}
+$("#menu-btn").addEventListener("click", () => ($("#drawer").classList.contains("open") ? closeDrawer() : openDrawer()));
+$("#drawer-close").addEventListener("click", closeDrawer);
+$("#drawer-backdrop").addEventListener("click", closeDrawer);
+$("#nav").addEventListener("click", (e) => { if (e.target.closest("a")) closeDrawer(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+window.addEventListener("hashchange", closeDrawer);
+
+async function refreshUnread() {
+  if (!state.user || document.hidden) return;
+  try {
+    const r = await api("GET", "/notifications?limit=1", undefined, { quiet401: true });
+    state.unread = r.unread;
+    const dot = $("#bell-dot");
+    dot.textContent = r.unread > 99 ? "99+" : r.unread;
+    dot.hidden = !r.unread;
+    if (typeof refreshFriendBadge === "function") refreshFriendBadge();
+  } catch (_) { /* xabarlar muhim emas, jim o'tamiz */ }
+}
+
+/* Rolga kerakli skriptlargina yuklanadi (o'quvchi ~40% kam kod oladi, kirish sahifasi esa deyarli bo'sh).
+   Parallel yuklanadi, lekin tartib bilan bajariladi (async=false), shuning uchun skriptlar o'rtasidagi bog'liqlik saqlanadi. */
+const ASSET_V = (() => { try { return new URL(document.currentScript.src).search; } catch (_) { return ""; } })();
+const ROLE_SCRIPTS = {
+  student: ["richtext", "blocks", "student", "battle", "people", "site"],
+  teacher: ["richtext", "blocks", "student", "assign", "content", "teacher", "site"],
+  founder: ["richtext", "blocks", "student", "assign", "content", "teacher", "founder", "finance", "usage", "site"],
+  developer: ["richtext", "blocks", "student", "people", "assign", "content", "teacher", "founder", "finance", "usage", "site"],
+};
+const loadedScripts = new Set();
+function loadScript(name) {
+  if (loadedScripts.has(name)) return Promise.resolve();
+  loadedScripts.add(name);
+  return new Promise((ok, bad) => {
+    const el = document.createElement("script");
+    el.src = `js/${name}.js${ASSET_V}`; el.async = false;
+    el.onload = ok; el.onerror = () => { loadedScripts.delete(name); bad(new Error(name)); };
+    document.head.append(el);
+  });
+}
+async function loadRole(role) { await Promise.all((ROLE_SCRIPTS[role] || []).map(loadScript)); }
+
+async function enter(user, csrf) {
+  state.user = user; state.csrf = csrf;
+  clearInterval(unreadTimer);
+  GET_CACHE.clear();
+  if (user.must_change_password) { chrome(true); showOnly("view-change"); return; }
+  const blocked = user.status === "blocked";
+  try { await Promise.all((blocked ? ["richtext", "blocks", "site"] : ROLE_SCRIPTS[user.role] || []).map(loadScript)); } catch (_) { toast("Sahifani yuklab bo'lmadi. Internetni tekshirib, qayta urinib ko'ring.", "bad"); loggedOut(); return; }
+  chrome(true); buildNav(); showOnly("view");
+  if (!location.hash || location.hash === "#") location.hash = "#/";
+  await render();
+  if (blocked) return;   // bloklangan akkauntga xabarlar, popup va boshqa so'rovlar yuborilmaydi
+  refreshUnread();
+  showPopups();
+  unreadTimer = setInterval(refreshUnread, 60000);
+}
+
+function loggedOut() {
+  clearInterval(unreadTimer);
+  GET_CACHE.clear();
+  state.user = null; state.csrf = null;
+  chrome(false); showOnly("view-login");
+  window.onbeforeunload = null;
+  $("#username").focus();
+}
+
+async function boot() {
+  initTheme(); initChrome();
+  try {
+    const me = await api("GET", "/auth/me", undefined, { quiet401: true });
+    await enter(me.user, me.csrf_token);
+  } catch (_) { loggedOut(); }
+}
+
+/* ---------- kirish ---------- */
+$("#login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = $("#login-error"), btn = e.submitter || $("#login-form button");
+  err.hidden = true; btn.disabled = true;
+  try {
+    const r = await api("POST", "/auth/login", { username: $("#username").value.trim(), password: $("#password").value }, { quiet401: true });
+    $("#password").value = "";
+    location.hash = "#/";
+    await enter(r.user, r.csrf_token);
+  } catch (ex) {
+    err.textContent = ex.message; err.hidden = false;   // masalan: "Bu akkaunt boshqa qurilmada faol…"
+  } finally { btn.disabled = false; }
+});
+
+$("#change-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = $("#change-error");
+  err.hidden = true;
+  try {
+    await api("POST", "/auth/change-password", { current_password: $("#cur-pass").value, new_password: $("#new-pass").value }, { quiet401: true });
+    $("#cur-pass").value = ""; $("#new-pass").value = "";
+    toast("Parol almashtirildi.", "ok");
+    await enter({ ...state.user, must_change_password: false }, state.csrf);
+  } catch (ex) { err.textContent = ex.message; err.hidden = false; }
+});
+
+$("#logout").addEventListener("click", async () => {
+  try { await api("POST", "/auth/logout", undefined, { quiet401: true }); } catch (_) {}
+  loggedOut();
+});
+
+window.addEventListener("session-lost", (e) => {
+  if (!state.user) return;
+  toast(e && e.detail && e.detail.code === "session_replaced" ? e.detail.message : "Sessiya tugadi. Qayta kiring.", "bad");
+  loggedOut();
+});
+
+$("#bell").addEventListener("click", () => { closeDrawer(); go("/notifications"); });
+$("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshUnread(); });
+
+/* ---------- xabarlar sahifasi ---------- */
+route("/notifications", async () => {
+  const st = { offset: 0, limit: 20, count: 0 }, box = h("div");
+  const load = async () => {
+    const r = await api("GET", "/notifications" + qs({ limit: st.limit, offset: st.offset }));
+    st.count = r.items.length;
+    clear(box).append(r.items.length ? h("ul", { class: "list" }, r.items.map((n) => h("li", { class: "item", style: n.is_read ? "opacity:.75" : "border-left:4px solid var(--primary)" },
+      h("div", { class: "row between", style: "margin:0" }, h("strong", { text: n.title }), h("small", { text: fmtDT(n.created_at) })), n.body ? h("div", { class: "muted", text: n.body }) : null, mediaGallery(n.media)))) :
+      h("p", { class: "muted", text: "Xabarlar yo'q." }), pager(st, load));
+    refreshUnread();
+  };
+  await load();
+  return h("div", null, h("div", { class: "row between" }, h("h1", { text: "Xabarlar" }),
+    h("button", { class: "btn ghost sm", type: "button", text: "Hammasini o'qilgan deb belgilash", onclick: async () => { try { await api("POST", "/notifications/read", {}); load(); } catch (e) { fail(e); } } })), card(null, box));
+});
+
+boot();
+
+
+/* ================= PROFIL: ma'lumotlar faqat o'qish uchun; rasmni egasi o'zi boshqaradi ================= */
+route("/profile", async () => {
+  const draw = async () => {
+    const p = await api("GET", "/profile");
+    const full = [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username;
+    state.user = { ...state.user, first_name: p.first_name, last_name: p.last_name, avatar: p.avatar };
+    chrome(true);
+    const file = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp", hidden: true });
+    file.addEventListener("change", async () => {
+      const f = file.files[0]; file.value = "";
+      if (!f) return;
+      if (f.size > 2 * 1024 * 1024) return toast("Rasm 2 MB dan oshmasligi kerak.", "bad");
+      try { await uploadAvatar(f); toast("Profil rasmi saqlandi.", "ok"); await draw(); } catch (e) { fail(e); }
+    });
+    const rows = [["Ism", p.first_name], ["Familiya", p.last_name], ["Login", p.username], ["Rol", ROLE[p.role] || p.role], ["Telefon", p.phone], ["Tug'ilgan sana", p.birth_date ? fmtD(p.birth_date) : null]];
+    if (p.role === "student") {
+      rows.push(["Kurs boshlangan sana", p.course_start_date ? fmtD(p.course_start_date) : null]);
+      if (p.enrollment) rows.push(["Filial", p.enrollment.branch], ["Kurs", p.enrollment.course], ["Guruh", p.enrollment.grp]);
+    }
+    if (p.role === "teacher") rows.push(["Guruhlar", p.groups.length ? p.groups.join(", ") : null]);
+    rows.push(["Akkaunt yaratilgan", fmtD(p.created_at)]);
+    const canEdit = ["founder", "developer"].includes(state.user.role);
+    clear(view).append(h("div", { class: "profile" },
+      h("h1", { text: "Profil" }),
+      card(null, h("div", { class: "profile-head" }, avatarEl(p.avatar, full, "xl"),
+        h("div", { class: "profile-who" }, h("h2", { text: full }), h("p", { class: "muted", text: `@${p.username} · ${ROLE[p.role] || p.role}` }),
+          h("div", { class: "row" }, file,
+            h("button", { class: "btn", type: "button", text: p.avatar ? "Rasmni yangilash" : "Rasm yuklash", onclick: () => file.click() }),
+            p.avatar ? h("button", { class: "btn ghost danger", type: "button", text: "Rasmni o'chirish", onclick: () => confirmBox("Profil rasmini o'chirish", "Rasm o'chiriladi, o'rniga bosh harflaringiz ko'rinadi.", "O'chirish",
+              async () => { await api("DELETE", "/profile/avatar"); toast("Profil rasmi o'chirildi.", "ok"); await draw(); }, "danger") }) : null),
+          h("p", { class: "muted small", text: "JPG, PNG yoki WebP, 2 MB gacha. Rasm reytingda ismingiz yonida ko'rinadi." })))),
+      p.role === "student" ? await profileExtras() : null,
+      card("Shaxsiy ma'lumotlar", h("dl", { class: "profile-dl" }, rows.map(([k, v]) => h("div", null, h("dt", { text: k }), h("dd", { text: v || "—" })))),
+        h("p", { class: "muted small", text: canEdit ? "Ma'lumotlarni «Foydalanuvchilar» bo'limida o'zgartirasiz." : "Bu ma'lumotlar o'zgartirilmaydi. Tuzatish kerak bo'lsa Boshqaruvchi yoki Dasturchiga murojaat qiling." }))));
+  };
+  const view = h("div");
+  await draw();
+  return view;
+});
+
+
+/* ---------- bloklangan akkaunt: faqat shu ekran va Yordam sahifasi ---------- */
+function blockedScreen() {
+  const recheck = async (btn) => {
+    btn.disabled = true;
+    try { const me = await api("GET", "/auth/me", undefined, { quiet401: true }); if (me.user.status === "active") { location.hash = "#/"; location.reload(); return; } toast("Akkaunt hali bloklangan.", "bad"); }
+    catch (e) { fail(e); } finally { btn.disabled = false; }
+  };
+  const again = h("button", { class: "btn ghost", type: "button", text: "Qayta tekshirish", onclick: () => recheck(again) });
+  return h("div", { class: "blocked-box" }, h("section", { class: "card blocked-card" },
+    h("div", { class: "blocked-ico", "aria-hidden": "true", text: "🔒" }),
+    h("h1", { text: "Akkauntingiz bloklangan" }),
+    h("p", { text: "Hozircha platformadagi sahifalar siz uchun yopiq. Sabab yoki blokdan chiqarish haqida bilish uchun yordam sahifasi orqali biz bilan bog'laning." }),
+    h("a", { class: "btn block", href: "#/help", text: "Yordam sahifasiga o'tish" }),
+    h("div", { class: "row center" }, again, h("button", { class: "btn ghost", type: "button", text: "Chiqish", onclick: () => $("#logout").click() }))));
+}
