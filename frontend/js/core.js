@@ -4,15 +4,7 @@
 const state = { user: null, csrf: null, unread: 0 };
 const trunc = (s, n = 90) => (s && s.length > n ? s.slice(0, n - 1) + "…" : s || "");
 
-/* Yengil rejim: kam xotirali/sekin telefonlarda va "Trafik tejash" yoqilganda animatsiya, soya va xiralashtirish o'chiriladi */
-(function () {
-  try {
-    const nav = navigator, m = nav.deviceMemory, c = nav.hardwareConcurrency, sd = nav.connection && nav.connection.saveData;
-    let force = null; try { force = localStorage.getItem("bam_lite"); } catch (_) { /* ixtiyoriy */ }
-    const slow = nav.connection && /(^|-)2g|3g/.test(nav.connection.effectiveType || ""), weakDroid = /Android/i.test(nav.userAgent) && ((m && m <= 3) || (c && c <= 4));
-    if (force === "1" || (force !== "0" && ((m && m <= 2) || (c && c <= 2) || sd || slow || weakDroid))) document.documentElement.classList.add("lite");
-  } catch (_) { /* ixtiyoriy */ }
-})();
+/* Yengil rejim va sifat darajasi: js/quality.js (html.q-low/q-mid/q-high, q-low = lite) */
 
 /* Kam o'zgaradigan GET javoblar 30 soniya xotirada saqlanadi; har qanday yozuv (POST/PUT/DELETE) keshni tozalaydi */
 const GET_CACHE = new Map();

@@ -1,5 +1,15 @@
 # O'zgarishlar
 
+## 2.2.0 — Apple «Liquid Glass»: neytral ranglar, haqiqiy sinish, moslashuvchan sifat
+- **Ranglar:** Apple falsafasi — grafit, ko'mir, muz va kumush; bitta yumshoq po'lat-ko'k aksent. To'yingan pushti/binafsha gradientlar olib tashlandi. Tun rejimi asosiy.
+- **Material:** yuqori yaltirash, yupqa Fresnel qirra (yuqori-chap yorqin, pastki-o'ng sovuq), pastki yumshoq nur, qalinlik illyuziyasi. Qatlamlar: fon → blur → shisha → yaltirash → qirra → mazmun → hover nuri → zarralar.
+- **Sinish (refraction):** yuqori darajadagi Chromium qurilmalarda tepa va pastki panellar ostidagi tasvir chetlarda SVG siljitish xaritasi bilan haqiqiy egiladi.
+- **Harakat:** Apple easing (`cubic-bezier(.32,.72,0,1)`); tugma hover'da qalinlashadi va yorug'lik o'tadi, bosilganda tabiiy siqiladi; kursor ostidagi kartaga yorug'lik tushadi; fon sekin «nafas oladi»; sahifa almashganda yumshoq paydo bo'lish; landing'da chuqurlik (scroll) va yorug'lik zarralari. Hammasi faqat transform/opacity (GPU).
+- **Moslashuvchan sifat (`js/quality.js`):** qurilma xotirasi/yadrolari/tarmoq/«Trafik tejash», `prefers-reduced-motion` va kadr tezligi o'lchovi bo'yicha `q-high / q-mid / q-low` avtomatik tanlanadi; sekin bo'lsa daraja tushiriladi va eslab qolinadi. Past darajada blur, soya va animatsiyalar o'chadi, ko'rinish toza qoladi. O'rta darajada bir vaqtda faqat bitta blur qatlami.
+- Ochiq sahifa bo'limlari `content-visibility` bilan (ekrandan tashqari qismlar chizilmaydi). Kartalarda blur yo'q.
+- Qo'lda boshqarish: `localStorage.bam_q = "high|mid|low"` va `bam_q_lock = "1"`.
+- Testlar: 202 ta.
+
 ## 2.1.0 — tabiiyroq suyuq shisha, yangi ranglar, tun rejimi asosiy, yengil ishlash
 - **Tun rejimi asosiy** (birinchi kirganda tun; kun rejimi tugma bilan). Ochiq sahifa va platforma bitta tanlovni eslab qoladi.
 - **Yangi ranglar:** Pinterest/aesthetic pastel palitra — binafsha-periwinkle, pushti, shaftoli, mint; tunda aurora fon, kunda och lavanda fon. Tugma, tab va progress satrlari gradientli.

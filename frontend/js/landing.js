@@ -1,10 +1,5 @@
 /* Yuklanish ekrani: brauzer sessiyasida birinchi kirishda 1.5 soniya ko'rsatiladi. */
 (function () {
-  try {
-    var m = navigator.deviceMemory, c = navigator.hardwareConcurrency, sd = navigator.connection && navigator.connection.saveData, f = localStorage.getItem("bam_lite");
-    var slow = navigator.connection && /(^|-)2g|3g/.test(navigator.connection.effectiveType || ""), wd = /Android/i.test(navigator.userAgent) && ((m && m <= 3) || (c && c <= 4));
-    if (f === "1" || (f !== "0" && ((m && m <= 2) || (c && c <= 2) || sd || slow || wd))) document.documentElement.classList.add("lite");
-  } catch (e) {}
   var seen = false;
   try { seen = sessionStorage.getItem("bam-seen") === "1"; } catch (e) {}
   if (seen) { document.documentElement.classList.add("seen"); return; }
