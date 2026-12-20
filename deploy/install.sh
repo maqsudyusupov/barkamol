@@ -23,7 +23,8 @@ sha256sum "$REL/requirements.txt" | cut -d' ' -f1 > "$APP/.requirements.sha"
 
 [ -f /etc/barkamol.env ] || install -m 640 -o root -g barkamol "$REL/deploy/barkamol.env.example" /etc/barkamol.env
 install -m 644 "$REL/deploy/barkamol.service" /etc/systemd/system/barkamol.service
-chown -R barkamol:barkamol "$DATA"; chown -R root:barkamol "$APP"; chmod -R g+rX "$APP"
+chown -R barkamol:barkamol "$DATA"; chmod 700 "$DATA"; find "$DATA" -type d -exec chmod 700 {} +; find "$DATA" -type f -exec chmod 600 {} +   # ma'lumot faqat xizmat egasiga ochiq
+chown -R root:barkamol "$APP"; chmod -R g+rX "$APP"
 
 if [ ! -f "$DATA/db/barkamol.db" ]; then
   read -r -p "Founder login: " FU; read -r -s -p "Founder parol (kamida 8 belgi): " FP; echo

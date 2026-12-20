@@ -4,6 +4,7 @@ from fastapi import Depends, Request
 from .config import Settings, get_settings
 from .db import acquire, release
 from .errors import ServiceError
+from .security import same
 from .services import auth
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -44,7 +45,7 @@ def current_user(request: Request, conn=Depends(get_conn), cfg: Settings = Depen
         raise ServiceError(401, "unauthenticated", "Tizimga qayta kiring.")
     if request.method not in SAFE_METHODS:
         sent = request.headers.get(cfg.csrf_header)
-        if not sent or sent != user["csrf_token"]:
+        if not sent or not same(sent, user["csrf_token"]):
             raise ServiceError(403, "csrf_failed", "Xavfsizlik tekshiruvi (CSRF) muvaffaqiyatsiz.")
     if user["status"] != "active" and not _blocked_ok(request, conn):
         raise ServiceError(403, "account_blocked", "Akkauntingiz bloklangan. Yordam sahifasi orqali bog'laning.")

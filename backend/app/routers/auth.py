@@ -28,7 +28,7 @@ def login(body: LoginIn, request: Request, response: Response,
           conn=Depends(get_conn), cfg: Settings = Depends(settings)):
     ip = request.client.host if request.client else None
     result = auth.login(conn, cfg, body.username, body.password, ip, request.headers.get("user-agent"))
-    response.set_cookie(cfg.cookie_name, result["token"], httponly=True, secure=cfg.cookie_secure,
+    response.set_cookie(cfg.cookie_name, result["token"], httponly=True, secure=cfg.cookie_secure or request.url.scheme == "https",
                         samesite="lax", max_age=cfg.session_ttl_min * 60, path="/")
     return {"user": {**result["user"], **profile.brief(conn, result["user"]["id"])}, "csrf_token": result["csrf_token"]}
 

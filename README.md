@@ -213,3 +213,6 @@ barkamol/
 
 ## Litsenziyalar
 Ikonkalar: [Phosphor Icons](https://phosphoricons.com) (MIT). Dizayn: iOS «suyuq shisha» uslubi, `frontend/css/tokens.css` va `glass.css`.
+
+## Xavfsizlik
+Batafsil: [SECURITY.md](SECURITY.md).

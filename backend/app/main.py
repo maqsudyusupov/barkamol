@@ -1,5 +1,7 @@
 import asyncio
+import logging
 import os
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -13,16 +15,24 @@ from . import APP_NAME, APP_VERSION
 from .config import get_settings
 from .db import acquire, connect, init_db, release
 from .errors import ServiceError
+from .guard import Guard
 from .routers import auth, battles, content, founder, notifications, profile, site, social, student, teacher
 from .routers import media as media_router
-from .services import battles as battles_svc, exam, site as site_svc
+from .services import battles as battles_svc, exam, maintenance, site as site_svc
+
+
+_last_prune = 0.0
 
 
 def _sweep_once(path: str) -> None:
+    global _last_prune
     conn = acquire(path)
     try:
         exam.expire_overdue(conn)
         battles_svc.tick(conn)       # Battle: muddat va nofaollik qoidalari
+        if time.monotonic() - _last_prune > 3600:      # soatiga bir marta: eski login urinishlari/sessiyalar tozalanadi
+            _last_prune = time.monotonic()
+            maintenance.prune_security(conn)
     finally:
         release(path, conn)
 
@@ -40,6 +50,10 @@ async def _sweeper(path: str) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     cfg = get_settings()
+    try:
+        os.umask(0o077)        # yangi fayllar (baza, media, zaxira) faqat xizmat egasi uchun o'qiladi
+    except Exception:
+        pass
     conn = connect(cfg.db_path)
     init_db(conn)
     site_svc.record_version(conn, APP_VERSION)
@@ -54,6 +68,13 @@ class _App(FastAPI):
     HAR so'rov 500 xato beradi (get_logger() takes 1 positional argument...). Telemetriya kerak emas — to'g'ridan-to'g'ri Starlette chaqiriladi."""
 
     async def __call__(self, scope, receive, send) -> None:
+        """Eng tashqi qatlam — Guard (sarlavhalar, hajm limiti, Origin, tezlik limiti; app/guard.py). Sof ASGI, framework'dan mustaqil."""
+        g = self.__dict__.get("_guard")
+        if g is None:
+            g = self.__dict__["_guard"] = Guard(self._dispatch, get_settings())
+        await g(scope, receive, send)
+
+    async def _dispatch(self, scope, receive, send) -> None:
         if not isinstance(self, Starlette):      # (faqat sinov muhiti uchun himoya; haqiqiy FastAPI doim Starlette'dan meros oladi)
             return await super().__call__(scope, receive, send)
         if getattr(self, "root_path", ""):
@@ -88,28 +109,11 @@ async def validation_handler(_: Request, exc: RequestValidationError):
                                                              "message": "Kiritilgan ma'lumotlar noto'g'ri yoki to'liq emas."}})
 
 
-@app.middleware("http")
-async def security_headers(request: Request, call_next):
-    resp = await call_next(request)
-    resp.headers["X-Content-Type-Options"] = "nosniff"
-    resp.headers["X-Frame-Options"] = "DENY"
-    resp.headers["Referrer-Policy"] = "same-origin"
-    if not request.url.path.startswith(("/docs", "/openapi")):   # Swagger UI CDN/inline skriptlar ishlatadi
-        resp.headers["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data:; media-src 'self'; "
-                                                   "style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
-                                                   "script-src 'self'; frame-ancestors 'none'")
-    if request.url.path.startswith("/api/") and not request.url.path.startswith("/api/v1/media/"):
-        resp.headers["Cache-Control"] = "no-store"
-    elif not request.url.path.startswith("/api/"):
-        # ?v=<versiya> bilan chaqirilgan JS/CSS versiya o'zgarmaguncha bir yil keshlanadi (so'rovning o'zi ham ketmaydi);
-        # boshqa sahifalar ETag bilan tekshiriladi: yangilashdan keyin eski fayl ko'rinib qolmaydi.
-        if "v" in request.query_params and request.url.path.startswith(("/js/", "/css/")):
-            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-        elif request.url.path.startswith(("/favicon", "/apple-touch-icon")):
-            resp.headers["Cache-Control"] = "public, max-age=604800"
-        else:
-            resp.headers["Cache-Control"] = "no-cache"
-    return resp
+@app.exception_handler(Exception)
+async def unhandled_handler(request: Request, exc: Exception):
+    """Kutilmagan xato: ichki tafsilot (stack, SQL, yo'l) foydalanuvchiga HECH QACHON ko'rsatilmaydi; faqat umumiy xabar."""
+    logging.getLogger("barkamol").error("Kutilmagan xato: %s %s -> %s", request.method, request.url.path, type(exc).__name__)
+    return JSONResponse(status_code=500, content={"error": {"code": "server_error", "message": "Ichki xato. Birozdan keyin qayta urinib ko'ring."}})
 
 
 @app.get("/api/v1/health")

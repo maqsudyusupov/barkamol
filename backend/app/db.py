@@ -181,6 +181,7 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   attempted_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_login_attempts ON login_attempts(username, attempted_at);
+CREATE INDEX IF NOT EXISTS ix_login_attempts_ip ON login_attempts(ip_hash, attempted_at);
 
 CREATE TABLE IF NOT EXISTS audit_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from ..config import Settings
 from ..db import tx, utcnow
 from ..errors import ServiceError
-from ..security import (DUMMY_HASH, hash_password, ip_digest, new_token,
+from ..security import (DUMMY_HASH, hash_password, ip_digest, needs_rehash, new_token,
                         token_digest, verify_password)
 from . import audit, usage
 
@@ -25,12 +25,19 @@ def _check_password_policy(pw: str, cfg: Settings, role: str = "student") -> Non
         raise ServiceError(422, "weak_password", f"Parol kamida {need_len} belgidan iborat bo'lishi kerak.")
 
 
-def _recent_failures(conn, username: str, cfg: Settings) -> int:
+def _locked(conn, username: str, iph: str | None, cfg: Settings) -> bool:
+    """Brute-force himoyasi, uch qatlam (bitta yengil so'rov, indekslar bo'yicha):
+    1) shu login + shu qurilma/IP: `max_failed_logins` marta xato -> bloklanadi;
+    2) shu loginga HAMMA manbalardan jami 4x (taqsimlangan hujum) -> bloklanadi;
+    3) bitta IP'dan turli loginlarga 20x (parol sepish, "password spraying") -> bloklanadi.
+    Begona odam 1-qatlam tufayli boshqa foydalanuvchini (boshqa IP'dan) bloklab qo'ya olmaydi."""
     cutoff = _iso(_now_dt() - timedelta(minutes=cfg.lockout_window_min))
-    return conn.execute(
-        "SELECT COUNT(*) FROM login_attempts WHERE username=? AND success=0 AND attempted_at>?",
-        (username, cutoff),
-    ).fetchone()[0]
+    pair, per_user, per_ip = conn.execute(
+        "SELECT COALESCE(SUM(username=? AND ip_hash IS ?),0), COALESCE(SUM(username=?),0), COALESCE(SUM(ip_hash IS NOT NULL AND ip_hash=?),0) "
+        "FROM login_attempts WHERE success=0 AND attempted_at>? AND (username=? OR ip_hash=?)",
+        (username, iph, username, iph, cutoff, username, iph)).fetchone()
+    m = cfg.max_failed_logins
+    return pair >= m or per_user >= m * 4 or per_ip >= m * 20
 
 
 def _may_login_blocked(status: str, role: str) -> bool:
@@ -44,7 +51,7 @@ def login(conn: sqlite3.Connection, cfg: Settings, username: str, password: str,
     username = (username or "").strip()
     iph = ip_digest(ip)
 
-    if _recent_failures(conn, username, cfg) >= cfg.max_failed_logins:
+    if _locked(conn, username, iph, cfg):
         raise ServiceError(429, "too_many_attempts",
                            "Noto'g'ri urinishlar ko'p. Birozdan keyin qayta urinib ko'ring.")
 
@@ -78,6 +85,8 @@ def login(conn: sqlite3.Connection, cfg: Settings, username: str, password: str,
              _iso(now + timedelta(minutes=cfg.session_ttl_min)), iph, (user_agent or "")[:200]),
         )
         conn.execute("DELETE FROM login_attempts WHERE username=? AND success=0", (username,))
+        if needs_rehash(user["password_hash"]):       # eski/og'ir hash -> joriy yengil Argon2id parametrlariga (parol endi qo'lda)
+            conn.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(password), user["id"]))
         usage.record(conn, user["id"], now, login=True)
     return {"token": token, "csrf_token": csrf, "user": public_user(user)}
 

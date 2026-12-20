@@ -1,5 +1,16 @@
 # O'zgarishlar
 
+## 2.3.0 — xavfsizlik auditi va mustahkamlash (tezlikni yo'qotmasdan)
+- **Yangi yengil himoya qatlami** (`app/guard.py`, sof ASGI — avvalgi `BaseHTTPMiddleware`dan tezroq): qat'iy CSP (Google Fonts ruxsati olib tashlandi, `base-uri/object-src/form-action`), HSTS (HTTPS'da), Permissions-Policy, COOP/CORP, `Server` sarlavhasi yashirildi; so'rov hajmi limiti (JSON 1 MB); Origin tekshiruvi (CSRF'ga qo'shimcha); RAMdagi tezlik limiti — **sessiya bo'yicha** (sinfdagi o'quvchilar bir-birini bloklamaydi) va keng IP chegarasi.
+- **Brute-force:** bloklash endi login+IP bo'yicha (begona odam o'quvchini bloklab qo'ya olmaydi), taqsimlangan hujum va "password spraying"ga qarshi alohida chegaralar.
+- **Parol:** Argon2id OWASP parametrlariga (19 MiB) tushirildi — arzon serverda ko'p kirish xotirani to'ldirmaydi; bir vaqtda hisoblash 3 ta bilan cheklangan; eski hash kirishda avtomatik yangilanadi.
+- **Fayl yuklash:** diskka oqim bilan (RAMda 50 MB ushlanmaydi), tur limiti darhol qo'llanadi, nom tozalanadi.
+- Cookie HTTPS'da avtomatik `Secure`; CSRF tokeni doimiy vaqtda solishtiriladi; kutilmagan xatolar umumiy xabar bilan (ichki tafsilot yo'q); API hujjati standart yopiq.
+- Eski login urinishlari va sessiyalar avtomatik tozalanadi (baza o'smaydi).
+- Klient: `h()` `javascript:`/`data:` havolalarni qo'ymaydi.
+- Deploy: nginx'da tezlik chegaralari, slowloris timeout'lari, yashirin fayllar yopiq, yuklash uchun alohida limit; systemd sandbox kuchaytirildi; ma'lumot papkasi 700/600. Yangi `SECURITY.md`.
+- Testlar: 202 → 215 (yangi xavfsizlik testlari).
+
 ## 2.2.0 — Apple «Liquid Glass»: neytral ranglar, haqiqiy sinish, moslashuvchan sifat
 - **Ranglar:** Apple falsafasi — grafit, ko'mir, muz va kumush; bitta yumshoq po'lat-ko'k aksent. To'yingan pushti/binafsha gradientlar olib tashlandi. Tun rejimi asosiy.
 - **Material:** yuqori yaltirash, yupqa Fresnel qirra (yuqori-chap yorqin, pastki-o'ng sovuq), pastki yumshoq nur, qalinlik illyuziyasi. Qatlamlar: fon → blur → shisha → yaltirash → qirra → mazmun → hover nuri → zarralar.

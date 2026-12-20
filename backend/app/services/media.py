@@ -45,14 +45,33 @@ def _ref(r) -> dict:
             "size_bytes": r["size_bytes"], "alt": r["alt_text"] or "", "source": r["source"], "license": r["license"]}
 
 
+def _insert(conn, actor_id: int, filename: str, kind: str, mime: str, size: int, digest: str, rel: str,
+            alt_text, source, license_) -> dict:
+    name = os.path.basename((filename or "fayl").replace("\\", "/"))[:120] or "fayl"
+    name = "".join(ch for ch in name if ch.isprintable() and ch not in '<>"')[:120] or "fayl"     # ko'rsatish uchun nom: boshqaruv/HTML belgilarisiz
+    clean = lambda v, n: (str(v).strip()[:n] or None) if v else None
+    with tx(conn):
+        cur = conn.execute(
+            "INSERT INTO media_assets(filename,kind,mime,size_bytes,checksum,path,alt_text,source,license,uploaded_by,created_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (name, kind, mime, size, digest, rel, clean(alt_text, 300), clean(source, 300), clean(license_, 120),
+             actor_id, utcnow()))
+    return get(conn, cur.lastrowid)
+
+
+def classify(head: bytes, size: int):
+    """(kind, mime, ext) — fayl boshi bo'yicha; hajm turiga ko'ra tekshiriladi."""
+    need(size > 0, 422, "validation", "Fayl bo'sh.")
+    info = sniff(head[:32])
+    need(info, 415, "unsupported_media", "Fayl turi qo'llab-quvvatlanmaydi. Ruxsat: JPG, PNG, WebP, GIF, MP4, WebM, PDF.")
+    need(size <= LIMITS[info[0]], 413, "too_large", f"{KIND_LABEL[info[0]]} hajmi {LIMITS[info[0]] // MB} MB dan oshmasligi kerak.")
+    return info
+
+
 def save(conn, media_dir: str, actor_id: int, filename: str, data: bytes, alt_text: str | None = None,
          source: str | None = None, license_: str | None = None) -> dict:
     need(data, 422, "validation", "Fayl bo'sh.")
-    info = sniff(data[:32])
-    need(info, 415, "unsupported_media", "Fayl turi qo'llab-quvvatlanmaydi. Ruxsat: JPG, PNG, WebP, GIF, MP4, WebM, PDF.")
-    kind, mime, ext = info
-    need(len(data) <= LIMITS[kind], 413, "too_large",
-         f"{KIND_LABEL[kind]} hajmi {LIMITS[kind] // MB} MB dan oshmasligi kerak.")
+    kind, mime, ext = classify(data, len(data))
     digest = hashlib.sha256(data).hexdigest()
     rel = f"{digest[:2]}/{digest}.{ext}"
     full = os.path.join(media_dir, rel)
@@ -62,15 +81,21 @@ def save(conn, media_dir: str, actor_id: int, filename: str, data: bytes, alt_te
         with open(tmp, "wb") as f:
             f.write(data)
         os.replace(tmp, full)
-    name = os.path.basename((filename or "fayl").replace("\\", "/"))[:120] or "fayl"
-    clean = lambda v, n: (str(v).strip()[:n] or None) if v else None
-    with tx(conn):
-        cur = conn.execute(
-            "INSERT INTO media_assets(filename,kind,mime,size_bytes,checksum,path,alt_text,source,license,uploaded_by,created_at) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            (name, kind, mime, len(data), digest, rel, clean(alt_text, 300), clean(source, 300), clean(license_, 120),
-             actor_id, utcnow()))
-    return get(conn, cur.lastrowid)
+    return _insert(conn, actor_id, filename, kind, mime, len(data), digest, rel, alt_text, source, license_)
+
+
+def save_file(conn, media_dir: str, actor_id: int, filename: str, tmp_path: str, size: int, digest: str, head: bytes,
+              alt_text=None, source=None, license_=None) -> dict:
+    """Oqim bilan yuklangan fayl (xotiraga to'liq o'qilmaydi): vaqtinchalik fayl -> sha256 nom bilan joyiga ko'chiriladi."""
+    kind, mime, ext = classify(head, size)
+    rel = f"{digest[:2]}/{digest}.{ext}"
+    full = os.path.join(media_dir, rel)
+    if os.path.exists(full):
+        os.remove(tmp_path)                      # xuddi shu fayl bor — bitta nusxa
+    else:
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        os.replace(tmp_path, full)
+    return _insert(conn, actor_id, filename, kind, mime, size, digest, rel, alt_text, source, license_)
 
 
 def get(conn, media_id: int) -> dict:

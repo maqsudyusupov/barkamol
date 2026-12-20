@@ -28,7 +28,13 @@ class Settings:
     max_failed_logins: int = _int("BAM_MAX_FAILED_LOGINS", 5)
     lockout_window_min: int = _int("BAM_LOCKOUT_WINDOW_MIN", 15)
     min_password_len: int = _int("BAM_MIN_PASSWORD_LEN", 8)
-    docs_enabled: bool = os.environ.get("BAM_DOCS", "1") == "1"   # productionda BAM_DOCS=0
+    docs_enabled: bool = os.environ.get("BAM_DOCS", "0") == "1"   # xavfsiz standart: API hujjatlari o'chiq (ishlab chiqishda BAM_DOCS=1)
+    # Yengil himoya (RAMda, so'rov boshiga ~1 mks): bir IP uchun daqiqada so'rovlar soni
+    rate_api: int = _int("BAM_RATE_API", 600)          # umumiy /api (jonli so'rovlar — battle, bildirishnoma — hisobga olingan)
+    rate_write: int = _int("BAM_RATE_WRITE", 240)      # POST/PUT/PATCH/DELETE
+    rate_login: int = _int("BAM_RATE_LOGIN", 20)       # /auth/login
+    rate_upload: int = _int("BAM_RATE_UPLOAD", 30)     # /media yuklash
+    max_json_bytes: int = _int("BAM_MAX_JSON_BYTES", 1_048_576)   # JSON so'rov tanasi (1 MB); fayl yuklash alohida limit bilan
     cookie_name: str = "bam_session"
     csrf_header: str = "X-CSRF-Token"
     frontend_dir: str = os.environ.get("BAM_FRONTEND_DIR", "../frontend")

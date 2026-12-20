@@ -28,6 +28,7 @@ function h(tag, attrs, ...kids) {
     else if (k === "text") text = v;
     else if (k === "style") e.style.cssText = v;   // setAttribute("style") qat'iy CSP (style-src 'self') ostida bloklanadi, CSSOM esa ruxsat etiladi
     else if (k === "value") value = v;
+    else if ((k === "href" || k === "src") && /^[\s\u0000-\u001f]*(javascript|vbscript|data):/i.test(String(v)) && !(k === "src" && /^data:image\/(png|jpe?g|gif|webp);/i.test(String(v)))) continue;   // XSS: xavfli sxemali havola/manba hech qachon qo'yilmaydi
     else if (k.startsWith("on") && typeof v === "function") e.addEventListener(k.slice(2), v);
     else if (["checked", "disabled", "selected", "hidden", "required", "multiple"].includes(k)) e[k] = true;
     else e.setAttribute(k, v === true ? "" : PLAIN_ATTRS.has(k) ? plainText(v) : String(v));

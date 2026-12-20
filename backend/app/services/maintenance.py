@@ -24,6 +24,16 @@ def _referenced_media_ids(conn) -> set[int]:
     return ids
 
 
+def prune_security(conn, now_iso: str | None = None) -> dict:
+    """Xavfsizlik jadvallari cheksiz o'smasligi uchun (login urinishlari 1 kun, tugagan sessiyalar 7 kun saqlanadi)."""
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    f = lambda dt: dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    a = conn.execute("DELETE FROM login_attempts WHERE attempted_at<?", (f(now - timedelta(days=1)),)).rowcount
+    b = conn.execute("DELETE FROM user_sessions WHERE revoked_at IS NOT NULL AND revoked_at<?", (f(now - timedelta(days=7)),)).rowcount
+    return {"login_attempts": a, "sessions": b}
+
+
 def media_gc(conn, media_dir: str, apply: bool = False, min_age_hours: int = 24) -> dict:
     """Hech qayerda ishlatilmagan (yuklangan, lekin biriktirilmagan) fayllarni topadi; apply=True bo'lsa o'chiradi."""
     used = _referenced_media_ids(conn)
