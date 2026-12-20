@@ -5,26 +5,120 @@
 **A modern, fast, self-hosted theory-learning platform for driving schools.**
 Practice tests, exam simulation, group management, finance and a multiplayer quiz — in a single lightweight FastAPI app.
 
-![Version](https://img.shields.io/badge/version-2.3.1-6e8efb?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.4.0-6e8efb?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![Frontend](https://img.shields.io/badge/frontend-vanilla%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Tests](https://img.shields.io/badge/tests-215%20passing-2ea44f?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-214%20passing-2ea44f?style=flat-square)
 ![UI language](https://img.shields.io/badge/UI-Uzbek%20🇺🇿-1eb53a?style=flat-square)
 
-[Features](#-features) · [Quick start](#-quick-start) · [Deployment](#-deployment) · [Configuration](#-configuration) · [Security](#-security) · [Changelog](CHANGELOG.md)
+[Screenshots](#-screenshots) · [Features](#-features) · [Quick start](#-quick-start) · [Deployment](#-deployment) · [Configuration](#-configuration) · [Security](#-security) · [Changelog](CHANGELOG.md)
 
 </div>
 
 > [!NOTE]
 > The user interface is in **Uzbek**. Code, documentation and commit history are in English.
-> The repository ships **no official question bank** and no license file yet — see [Before you go live](#-before-you-go-live).
+> The repository ships **no question bank** (only a few demo questions) and no license file yet — see [Before you go live](#-before-you-go-live).
 
-<!--
-  Add screenshots here, e.g.:
-  <p align="center"><img src="docs/screenshots/dashboard-dark.png" width="820" alt="Student dashboard (dark)"></p>
--->
+<p align="center">
+  <img src="docs/screenshots/10-student-dashboard.png" width="860" alt="Student dashboard (dark theme)">
+</p>
+
+---
+
+## 📸 Screenshots
+
+All screenshots use the bundled demo data (dark theme by default; a light theme is available).
+
+### Public pages & mobile
+
+| Landing page | Sign in |
+|---|---|
+| ![Landing](docs/screenshots/01-landing.png) | ![Login](docs/screenshots/02-login.png) |
+
+<details>
+<summary>Full landing page</summary>
+
+![Full landing page](docs/screenshots/03-landing-full.png)
+
+</details>
+
+| Dashboard | Tests | Leaderboard | Menu sheet |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/72-mobile-dashboard.png" width="180"> | <img src="docs/screenshots/73-mobile-tests.png" width="180"> | <img src="docs/screenshots/74-mobile-leaderboard.png" width="180"> | <img src="docs/screenshots/75-mobile-menu-sheet.png" width="180"> |
+
+### Student
+
+| Dashboard | Light theme |
+|---|---|
+| ![Student dashboard](docs/screenshots/10-student-dashboard.png) | ![Light theme](docs/screenshots/80-light-dashboard.png) |
+
+| Start a test / exam | Question |
+|---|---|
+| ![Start test](docs/screenshots/11-student-start-test.png) | ![Question](docs/screenshots/24-student-question.png) |
+
+| Mistakes list | Ranking |
+|---|---|
+| ![Mistakes](docs/screenshots/13-student-mistakes.png) | ![Ranking](docs/screenshots/14-student-leaderboard.png) |
+
+| Analytics & goals | Results history |
+|---|---|
+| ![Analytics](docs/screenshots/15-student-analytics.png) | ![Results](docs/screenshots/18-student-results.png) |
+
+| Lessons | Payments |
+|---|---|
+| ![Lessons](docs/screenshots/17-student-lessons.png) | ![Payments](docs/screenshots/19-student-payments.png) |
+
+| Profile & medals | Lesson |
+|---|---|
+| ![Profile](docs/screenshots/22-student-profile.png) | ![Lesson](docs/screenshots/26-student-lesson.png) |
+
+### Teacher
+
+| My groups | Group overview |
+|---|---|
+| ![Groups](docs/screenshots/30-teacher-groups.png) | ![Group](docs/screenshots/31-teacher-group.png) |
+
+| Student detail | Tests & assignment center |
+|---|---|
+| ![Student](docs/screenshots/32-teacher-student.png) | ![Tests](docs/screenshots/33-teacher-tests.png) |
+
+| Practice with students |
+|---|
+| ![Practice](docs/screenshots/34-teacher-practice.png) |
+
+### Founder
+
+| Dashboard | Users |
+|---|---|
+| ![Founder dashboard](docs/screenshots/40-founder-dashboard.png) | ![Users](docs/screenshots/41-founder-users.png) |
+
+| Structure (branches, courses, groups) | Finance |
+|---|---|
+| ![Structure](docs/screenshots/42-founder-structure.png) | ![Finance](docs/screenshots/43-founder-finance.png) |
+
+| Exam profiles | Usage statistics |
+|---|---|
+| ![Exam profiles](docs/screenshots/44-founder-exam-profiles.png) | ![Statistics](docs/screenshots/45-founder-usage-statistics.png) |
+
+| Question bank | Tests & assignments |
+|---|---|
+| ![Questions](docs/screenshots/46-founder-questions.png) | ![Tests](docs/screenshots/47-founder-tests-assign.png) |
+
+| Lessons | Attendance |
+|---|---|
+| ![Lessons](docs/screenshots/48-founder-lessons.png) | ![Attendance](docs/screenshots/50-founder-attendance.png) |
+
+| Ranking |
+|---|
+| ![Ranking](docs/screenshots/51-founder-ranking.png) |
+
+### Developer
+
+| Medal settings |
+|---|
+| ![Medals](docs/screenshots/60-developer-medals.png) |
 
 ---
 
@@ -58,7 +152,7 @@ Practice tests, exam simulation, group management, finance and a multiplayer qui
 - **One account = one active session.**
 - **Media:** JPG/PNG/WebP (5 MB), GIF (10 MB), MP4/WebM (50 MB), PDF (20 MB). Type is detected from file **content**; SVG/HTML are rejected; deduplicated by hash.
 - **Trash bin** for everything deletable, with role-based restore.
-- A 2026 question bank import (139 tickets, 1351 questions) from a bundled text source (`backend/data_src/`).
+- **Question bank import:** a text-format ticket importer (`python -m app.bank_import --file QUESTIONS.txt`), JSON import in the UI, and image attaching for ticket questions. No questions are bundled — bring your own, legally sourced content.
 
 ## 🎨 Design & performance
 
@@ -77,7 +171,7 @@ Practice tests, exam simulation, group management, finance and a multiplayer qui
 | Auth | Server-side sessions (HttpOnly cookie), Argon2id, CSRF token |
 | Frontend | Vanilla JS, HTML, CSS — no build step, no framework |
 | Deploy | Ubuntu / Debian, systemd, nginx, Let's Encrypt |
-| Tests | pytest (215 passing) |
+| Tests | pytest (214 passing) |
 
 ## 🚀 Quick start
 
@@ -137,7 +231,7 @@ python -m app.manage reset-password  --username ali --password '…'
 python -m app.manage force-logout    --username ali
 python -m app.manage check               # pre-flight check (OK / WARNING / ERROR)
 python -m app.manage media-gc [--apply]  # find / delete unused uploads
-python -m app.bank_import                # load the bundled 2026 question bank
+python -m app.bank_import --file QUESTIONS.txt   # import a ticket text file (optional)
 python -m pytest                         # run the test suite
 ```
 
@@ -185,7 +279,7 @@ Details and how to report a vulnerability → **[SECURITY.md](SECURITY.md)**.
 
 ## ⚠️ Before you go live
 
-1. **No official question bank is included.** The bundled 2026 text source and the demo's 25 sample questions are provided for convenience; you are responsible for the legality and correctness of the content you publish.
+1. **No question bank is included.** Demo data adds 25 *sample* questions that are not real exam questions. Import your own, legally obtained content (Questions → JSON import, or `app.bank_import`); you are responsible for its legality and correctness.
 2. **Exam profiles are unverified samples.** The "NAMUNA" profiles (20 questions / 25 min / pass at 18) stay in draft and are hidden from students until you verify them against an official source and publish.
 3. Some open items from the original specification (§17.1) use founder-editable defaults under **System → Settings**.
 4. Configure **HTTPS, backups and a load test** before real users arrive (see [DEPLOY.md](DEPLOY.md)).
@@ -202,13 +296,13 @@ barkamol/
 │  │  ├─ routers/     auth, founder, content, teacher, student, battles, social,
 │  │  │               profile, notifications, media, site
 │  │  └─ services/    business logic (auth, finance, exam, battles, assignments, usage, …)
-│  ├─ data_src/       bundled 2026 question bank (text source)
-│  └─ tests/          215 tests (service level + security)
+│  └─ tests/          214 tests (service level + security)
 ├─ frontend/
 │  ├─ index.html  app.html  404.html
 │  ├─ css/            tokens.css  glass.css  landing.css  app.css
 │  └─ js/             core, app, quality, icons, student, teacher, founder, battle, …
 ├─ deploy/            install / update / rollback / backup / export / import, nginx, systemd
+├─ docs/screenshots/  README images
 ├─ scripts/           loadtest.py
 ├─ data/              runtime data (git-ignored)
 ├─ DEPLOY.md  SECURITY.md  CHANGELOG.md  CONTRIBUTING.md

@@ -408,25 +408,14 @@ route("/f/rating", async () => {
 /* ---------- 2026 yil biletlari: bazaga yuklash va rasmlarni biriktirish ---------- */
 route("/f/ticket-images", async () => {
   const root = h("div", null, h("h1", { text: "Biletlar (2026) va rasmlar" }));
-  const stat = h("div"), log = h("div", { class: "muted small" });
+  const stat = h("div");
   const waitBox = h("div");
   const load = async () => {
     const r = await api("GET", "/founder/tickets/images");
-    clear(stat).append(h("p", null, r.total ? `Bazada ${r.total} ta savol bor; ` : "Biletlar hali bazaga yuklanmagan. ", r.total ? h("strong", { text: `${r.waiting} tasi rasm kutmoqda.` }) : null));
+    clear(stat).append(h("p", null, r.total ? `Bazada ${r.total} ta savol bor; ` : "Biletlar hali bazaga yuklanmagan (CLI: python -m app.bank_import --file …). ", r.total ? h("strong", { text: `${r.waiting} tasi rasm kutmoqda.` }) : null));
     clear(waitBox);
     if (r.waiting) waitBox.append(h("details", null, h("summary", { text: "Rasm kutayotgan savollar (bilet-savol)" }), h("p", { class: "muted small", text: r.list.join(", ") })));
   };
-  const importBtn = h("button", { class: "btn", type: "button", text: "Biletlarni bazaga yuklash", onclick: async (e) => {
-    e.currentTarget.disabled = true;
-    try {
-      const r = await api("POST", "/founder/tickets/import");
-      toast(`Qo'shildi: ${r.tickets_added} bilet, ${r.questions_added} savol.`, "ok");
-      clear(log).append(h("p", { text: `Jami: ${r.tickets_total} bilet, bazada ${r.questions_total} savol, rasm kutayotgani: ${r.waiting_image}.` }),
-        r.problems.length ? h("details", null, h("summary", { text: `Manba faylda buzilgan yoki yo'q savollar: ${r.problems.length} ta (qo'shilmagan)` }),
-          h("ul", null, r.problems.map((p) => h("li", { text: `${p.ticket}-bilet, ${p.question}-savol — ${p.reason}` })))) : null);
-      await load();
-    } catch (err) { fail(err); } finally { e.currentTarget.disabled = false; }
-  } });
   const files = h("input", { type: "file", multiple: true, accept: "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" });
   const res = h("div", { class: "small" });
   const upBtn = h("button", { class: "btn", type: "button", text: "Rasmlarni biriktirish", onclick: async (e) => {
@@ -446,8 +435,7 @@ route("/f/ticket-images", async () => {
     e.currentTarget.disabled = false; files.value = ""; load();
   } });
   root.append(card("Holat", stat, waitBox),
-    card("1. Biletlarni bazaga yuklash", h("p", { class: "muted", text: "139 ta bilet va ularning savollari o'z tartibi va raqami bilan yoziladi. Qayta bosish xavfsiz: mavjudlari takrorlanmaydi." }), importBtn, log),
-    card("2. Savol rasmlarini biriktirish", h("p", { class: "muted", text: "Rasm fayllarini «bilet-savol» nomi bilan tanlang: masalan 12-5.jpg — 12-bilet 5-savol rasmi. GIF va video ham mumkin. Birdaniga ko'p fayl tanlash mumkin." }),
+    card("Savol rasmlarini biriktirish", h("p", { class: "muted", text: "Rasm fayllarini «bilet-savol» nomi bilan tanlang: masalan 12-5.jpg — 12-bilet 5-savol rasmi. GIF va video ham mumkin. Birdaniga ko'p fayl tanlash mumkin." }),
       h("div", { class: "row" }, files, upBtn), res));
   await load();
   return root;

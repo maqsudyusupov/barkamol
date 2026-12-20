@@ -1,3 +1,3 @@
 """Barkamol Avto Maktab — nazariy ta'lim platformasi."""
 APP_NAME = "Barkamol Avto Maktab"
-APP_VERSION = "2.3.1"
+APP_VERSION = "2.4.0"

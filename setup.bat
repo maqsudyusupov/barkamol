@@ -9,11 +9,11 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo [1/5] Virtual muhit yaratilmoqda...
+echo [1/4] Virtual muhit yaratilmoqda...
 python -m venv .venv
 call .venv\Scripts\activate.bat
 
-echo [2/5] Kutubxonalar o'rnatilmoqda...
+echo [2/4] Kutubxonalar o'rnatilmoqda...
 pip install -r ..\requirements.txt
 if errorlevel 1 (
   echo O'rnatishda xato. Internet ulanishini tekshiring.
@@ -21,7 +21,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo [3/5] Dasturchi akkauntini yaratish (eng yuqori huquqli akkaunt; Boshqaruvchi undan yaratiladi)
+echo [3/4] Dasturchi akkauntini yaratish (eng yuqori huquqli akkaunt; Boshqaruvchi undan yaratiladi)
 set /p BAM_DEVELOPER_USERNAME=Dasturchi login (masalan: dev): 
 set /p BAM_DEVELOPER_PASSWORD=Dasturchi parol (kamida 12 belgi): 
 echo Boshqaruvchi'ni hozir yaratish ham mumkin (Enter - keyin Dasturchi panelidan yarataman).
@@ -34,10 +34,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo [4/5] 2026 yil biletlari (139 ta bilet, savollar tartib va raqami bilan) bazaga yuklanmoqda...
-python -m app.bank_import
-echo.
-echo [5/5] Demo ma'lumotlar (sinash uchun: ustoz, o'quvchilar, namunaviy savollar)
+echo [4/4] Demo ma'lumotlar (sinash uchun: ustoz, o'quvchilar, namunaviy savollar)
 set /p DEMO=Demo ma'lumotlarni yuklaysizmi? (h/y - ha, Enter - yo'q): 
 if /i "%DEMO%"=="h" python -m app.demo
 if /i "%DEMO%"=="y" python -m app.demo

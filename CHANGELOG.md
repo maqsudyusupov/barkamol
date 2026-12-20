@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.4.0] — 2026-12-20
+### Added
+- `docs/screenshots/` — 39 screenshots of the student, teacher, founder and developer interfaces, the landing page, mobile views and the light theme, shown in a README gallery.
+### Removed
+- The bundled question bank (`backend/data_src/avtotest_2026.txt`). `install.sh` and `setup.bat` no longer import questions automatically, and the "Load tickets into the database" button / `POST /founder/tickets/import` endpoint were removed. The importer remains available as `python -m app.bank_import --file QUESTIONS.txt`.
+### Changed
+- README, DEPLOY and tests updated accordingly (214 tests).
+
 ## [2.3.1] — 2026-12-20
 ### Changed
 - Documentation rewritten in English and adapted for GitHub: new `README.md` (badges, feature overview, quick start, configuration), `DEPLOY.md`, `SECURITY.md` (with a vulnerability-reporting policy) and this changelog.
@@ -111,7 +119,7 @@ Older entries were condensed when the documentation was translated to English.
 
 ## [1.0.0-rc8] — 2026 question bank
 ### Added
-- Import of 139 tickets / 1351 questions from a bundled text source; image-dependent questions are flagged and excluded from random pools until images are attached.
+- Import of 139 tickets / 1351 questions from a text source (the source file is no longer bundled as of 2.4.0); image-dependent questions are flagged and excluded from random pools until images are attached.
 
 ## [1.0.0-rc7 … rc1]
 ### Added
@@ -121,5 +129,6 @@ Older entries were condensed when the documentation was translated to English.
 ### Added
 - First working version: accounts, single active session, practice / exam, teacher and founder panels, finance, audit log.
 
+[2.4.0]: ../../compare/v2.3.1...v2.4.0
 [2.3.1]: ../../compare/v2.3.0...v2.3.1
 [2.3.0]: ../../releases/tag/v2.3.0

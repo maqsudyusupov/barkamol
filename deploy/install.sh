@@ -32,7 +32,6 @@ if [ ! -f "$DATA/db/barkamol.db" ]; then
   (cd "$REL/backend" && sudo -u barkamol env $(grep -v '^#' /etc/barkamol.env | xargs) \
     BAM_FOUNDER_USERNAME="$FU" BAM_FOUNDER_PASSWORD="$FP" BAM_DEVELOPER_USERNAME="$DU" BAM_DEVELOPER_PASSWORD="$DP" \
     "$APP/venv/bin/python" -m app.seed)
-  (cd "$REL/backend" && sudo -u barkamol env $(grep -v '^#' /etc/barkamol.env | xargs) "$APP/venv/bin/python" -m app.bank_import || true)
 fi
 
 # kunlik zaxira

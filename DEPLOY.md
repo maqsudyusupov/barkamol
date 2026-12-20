@@ -34,7 +34,7 @@ The script asks questions and then:
 
 - installs Python, nginx, SQLite and certbot; creates the unprivileged `barkamol` system user;
 - places the code under `/opt/barkamol/releases/…`, creates a virtualenv and installs dependencies;
-- asks for the **Founder and Developer** usernames and passwords (min. 8 characters; use 12+ for staff), creates the database and imports the bundled 2026 question bank;
+- asks for the **Founder and Developer** usernames and passwords (min. 8 characters; use 12+ for staff), creates the database and ;
 - enables the `barkamol` **systemd** service (starts on boot) with a hardened sandbox;
 - asks for your **domain** and configures nginx (compression, caching, rate limits, 60 MB uploads);
 - if you answer `y` to *Enable HTTPS?*, obtains a Let's Encrypt certificate with automatic renewal;

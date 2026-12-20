@@ -463,12 +463,6 @@ class TicketImageIn(BaseModel):
     media_id: int
 
 
-@router.post("/tickets/import")
-def import_tickets(user=Depends(founder_only), conn=Depends(get_conn)):
-    from .. import bank_import
-    return bank_import.run_import(conn, user["id"])
-
-
 @router.get("/tickets/images")
 def ticket_images(user=Depends(founder_only), conn=Depends(get_conn)):
     rows = conn.execute("SELECT source_ref FROM questions WHERE source_ref LIKE '2026:%' AND needs_image=1 AND deleted_at IS NULL").fetchall()

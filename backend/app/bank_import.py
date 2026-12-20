@@ -1,6 +1,6 @@
 """Rasmiy 2026 yil biletlar to'plamini (matn fayl) savollar bazasiga va biletlar bo'limiga yuklash.
 
-Ishga tushirish:   python -m app.bank_import [--file data_src/avtotest_2026.txt] [--images PAPKA]
+Ishga tushirish:   python -m app.bank_import --file QUESTIONS.txt [--images PAPKA]
   * Har bir bilet «N-bilet» nomi va raqami bilan, savollar o'z tartibi/raqami bilan yoziladi (qayta ishga tushirish xavfsiz: mavjudlari o'tkazib yuboriladi).
   * Fayldagi matnda rasmlar yo'q. Rasmga tayanadigan savollar `needs_image` bilan belgilanadi; rasmlarni --images papkasidan (fayl nomi «bilet-savol.jpg»,
     masalan 12-5.jpg) yoki saytdagi «Bilet rasmlari» sahifasidan biriktirish mumkin.
@@ -18,7 +18,6 @@ from .services.common import need, normalize_uz
 
 YEAR = 2026
 CATEGORY = "2026 yil biletlari"
-DEFAULT_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data_src", "avtotest_2026.txt")
 _APOS = str.maketrans({"‘": "'", "’": "'", "ʻ": "'", "ʼ": "'", "`": "'", "´": "'"})
 _FOOT = re.compile(r"^complexprogrammer\.uz/avtotest\s*·\s*\d+$")
 _HDR = re.compile(r"^(\d+)-bilet$")
@@ -98,8 +97,7 @@ def needs_image(text: str, options) -> bool:
 def run_import(conn, actor_id: int, text: str | None = None) -> dict:
     """Bazaga yuklaydi (idempotent). Hisobot: nechta bilet/savol qo'shildi, nechtasi rasm kutmoqda, qaysilari buzilgan."""
     if text is None:
-        with open(DEFAULT_FILE, encoding="utf-8") as f:
-            text = f.read()
+        raise ValueError("Savollar matni berilmagan")
     data = parse(text)
     now = utcnow()
     added_q = added_t = 0
@@ -156,13 +154,15 @@ def _author(conn) -> int:
 
 def main() -> None:
     args = sys.argv[1:]
-    path = args[args.index("--file") + 1] if "--file" in args else DEFAULT_FILE
+    if "--file" not in args:
+        sys.exit("Foydalanish: python -m app.bank_import --file SAVOLLAR.txt [--images PAPKA]")
+    path = args[args.index("--file") + 1]
     cfg = get_settings()
     conn = connect(cfg.db_path)
     init_db(conn)
     uid = _author(conn)
     if not os.path.isfile(path):
-        sys.exit(f"Savollar fayli topilmadi: {path}\nZip to'liq ochilganini tekshiring (backend/data_src/avtotest_2026.txt bo'lishi kerak) yoki --file bilan yo'l bering.")
+        sys.exit(f"Savollar fayli topilmadi: {path}")
     with open(path, encoding="utf-8") as f:
         rep = run_import(conn, uid, f.read())
     print(f"Biletlar: +{rep['tickets_added']} (jami {rep['tickets_total']}), savollar: +{rep['questions_added']} (bazada {rep['questions_total']}). "

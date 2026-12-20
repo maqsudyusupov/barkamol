@@ -81,16 +81,3 @@ def test_import_idempotent_numbers_and_image_flags(w):
     bank_import.attach_image(w.db, 1, 1, mid)
     assert ref("2026:1:1")["needs_image"] == 0 and ref("2026:1:1")["id"] in exam._pick(w.db, 50)
     assert code_of(bank_import.attach_image, w.db, 99, 1, mid) == "not_found"
-
-
-def test_real_2026_file_loads_completely():
-    text = open(bank_import.DEFAULT_FILE, encoding="utf-8").read()
-    d = bank_import.parse(text)
-    assert [t["n"] for t in d["tickets"]] == list(range(1, 140))
-    n = sum(len(t["questions"]) for t in d["tickets"])
-    assert n >= 1340 and n + len(d["problems"]) >= 1383 - 5
-    for t in d["tickets"]:
-        nums = [q["n"] for q in t["questions"]]
-        assert nums == sorted(set(nums))
-        for q in t["questions"]:
-            assert 2 <= len(q["options"]) <= 7 and q["correct"] in {k for k, _ in q["options"]}
