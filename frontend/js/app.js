@@ -36,7 +36,7 @@ function showOnly(id) {
 
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
-  const mt = document.querySelectorAll('meta[name="theme-color"]'); mt.forEach((m) => { m.removeAttribute("media"); m.content = t === "dark" ? "#060709" : "#e9f6fa"; });
+  const mt = document.querySelectorAll('meta[name="theme-color"]'); mt.forEach((m) => { m.removeAttribute("media"); m.content = t === "dark" ? "#0b0824" : "#f6f2fb"; });
   try { localStorage.setItem("bam-theme", t); } catch (_) {}
 }
 function initTheme() {
