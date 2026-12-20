@@ -5,7 +5,7 @@
 **A modern, fast, self-hosted theory-learning platform for driving schools.**
 Practice tests, exam simulation, group management, finance and a multiplayer quiz — in a single lightweight FastAPI app.
 
-![Version](https://img.shields.io/badge/version-2.4.0-6e8efb?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.6.0-6e8efb?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
@@ -156,7 +156,7 @@ All screenshots use the bundled demo data (dark theme by default; a light theme 
 
 ## 🎨 Design & performance
 
-- **Apple "Liquid Glass"** look: graphite / ice / silver palette, thin Fresnel edges, SVG refraction on high-end Chromium, **dark theme first**.
+- **"Liquid Glass"** look in a **black · lime · periwinkle · frozen-water** palette: black base, lime as the main accent (buttons, active states), periwinkle and icy-aqua glass glows with periwinkle→aqua Fresnel edges. **Dark theme is the default**; light mode uses a frozen-water background with black text, periwinkle links and lime buttons. SVG refraction on high-end Chromium.
 - **Adaptive quality** (`frontend/js/quality.js`): picks `q-high` / `q-mid` / `q-low` from device memory, CPU cores, network, reduced-motion and measured frame time. Low tier disables blur, shadows and animations — the UI stays clean on cheap Android phones and slow connections.
 - **Mobile-first:** bottom tab bar with a "More" sheet, large tap targets, no hamburger menu.
 - [Phosphor](https://phosphoricons.com) vector icons, system fonts only (no external requests), CSP-safe styling.

@@ -82,7 +82,7 @@ body.drawer-open { overflow: hidden; }
 /* ---------- tugmalar: iOS kapsula ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px; border-radius: 999px; font-weight: 650; font-size: 15px; letter-spacing: -.01em; border: 1px solid rgba(255, 255, 255, .28);
   background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 52%), var(--grad); color: var(--primary-text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -8px 14px -8px rgba(40, 20, 120, .35), 0 8px 20px -6px color-mix(in srgb, var(--primary) 65%, transparent); transition: transform .15s, filter .15s, box-shadow .15s; -webkit-user-select: none; user-select: none; }
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -8px 14px -8px rgba(40, 20, 120, .35), 0 8px 20px -6px var(--btn-glow); transition: transform .15s, filter .15s, box-shadow .15s; -webkit-user-select: none; user-select: none; }
 .btn:hover:not(:disabled) { filter: brightness(1.06); }
 .btn:active:not(:disabled) { transform: scale(.97); filter: brightness(.96); }
 .btn .ic { width: 1.25em; height: 1.25em; vertical-align: 0; }
@@ -239,14 +239,14 @@ html.q-high.has-refract .tabbar, html.q-high.has-refract .topbar { -webkit-backd
 
 /* tugma: qalinlashadi, yorug'lik o'tadi, tabiiy siqiladi */
 .btn { position: relative; overflow: hidden; isolation: isolate; transition: transform .38s var(--ease), filter .3s, box-shadow .3s;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(0, 0, 0, .16), 0 8px 16px -9px rgba(40, 80, 160, .65); }
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(0, 0, 0, .16), 0 10px 18px -10px var(--btn-glow); }
 .btn.ghost { box-shadow: var(--glass-sh); }
 .btn::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .30) 50%, transparent 62%); transform: translate3d(-130%, 0, 0); transition: transform .8s var(--ease); }
 @media (hover: hover) { .btn:hover:not(:disabled)::after { transform: translate3d(130%, 0, 0); } .btn:hover:not(:disabled) { transform: translate3d(0, -1px, 0) scale(1.015); } }
 .btn:active:not(:disabled) { transform: scale(.955); transition-duration: .12s; filter: none; }
 html.lite .btn::after, html.rm .btn::after { display: none; }
-.btn.danger { background: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 50%), linear-gradient(160deg, #e48b97, #c4475c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(0, 0, 0, .16), 0 8px 16px -9px rgba(190, 60, 80, .6); }
-.btn.ok { background: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 50%), linear-gradient(160deg, #6ccaa0, #2f9a6b); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(0, 0, 0, .16), 0 8px 16px -9px rgba(40, 150, 100, .55); }
+.btn.danger { background: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 50%), linear-gradient(160deg, #ff9aae, #e0486a); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(0, 0, 0, .16), 0 8px 16px -9px rgba(190, 60, 80, .6); }
+.btn.ok { background: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 50%), linear-gradient(160deg, #7fe6c0, #25b085); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(0, 0, 0, .16), 0 8px 16px -9px rgba(40, 150, 100, .55); }
 
 /* tablar: shisha kapsula */
 .tab { transition: background-color .3s var(--ease), color .3s, box-shadow .3s; }
@@ -256,12 +256,13 @@ html.lite .btn::after, html.rm .btn::after { display: none; }
 html.lite .tab.active { background: var(--surface-solid); }
 .drawer-nav a.active .nav-ic, .tabbar a.active .nav-ic { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 10px -5px var(--shadow-c); }
 .nav-ic { transition: background-color .3s var(--ease), width .35s var(--ease); }
-.bar > span, .bar span { background: linear-gradient(90deg, var(--primary-2), var(--primary)); }
+.bar > span, .bar span { background: linear-gradient(90deg, var(--sky), var(--primary) 55%, var(--pink)); }
 .chip.on { background: var(--grad); }
 
-/* o'quvchi hero: grafit shisha panel, bitta yumshoq nur */
-.hero { background: radial-gradient(120% 90% at 100% 0, rgba(143, 176, 232, .36), transparent 62%), linear-gradient(155deg, #2b3a58, #151b29); border: 1px solid rgba(255, 255, 255, .13);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .28); }
+/* o'quvchi hero: qora shisha, periwinkle + muzlagan suv nuri, lime progress */
+.hero { background: radial-gradient(90% 120% at 100% 0, rgba(146, 159, 255, .42), transparent 58%), radial-gradient(70% 100% at 0 100%, rgba(169, 232, 246, .20), transparent 60%), linear-gradient(155deg, #1b1f36, #07080d 72%);
+  border: 1px solid rgba(255, 255, 255, .15); box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .26); color: #f3f5fa; }
+.hero-bar > span { background: linear-gradient(90deg, #e8ff7a, #b8ee2a); }
 
 /* tipografiya va bo'shliq */
 body { letter-spacing: -.011em; line-height: 1.5; }
@@ -270,7 +271,89 @@ h2 { font-weight: 650; letter-spacing: -.02em; }
 @media (min-width: 1024px) { main { padding: 24px 32px 56px; } .card { padding: 24px; } }
 html.rm *, html.rm *::before, html.rm *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 /* tez havolalar: bir xil neytral shisha (rangli fon yo'q) */
-.tile, .t1, .t2, .t3, .t4, .t5, .t6, :root[data-theme="dark"] .tile { background: var(--glass-bg); box-shadow: var(--glass-sh); border: 1px solid var(--glass-edge); transition: transform .38s var(--ease); }
+.tile, :root[data-theme="dark"] .tile { background: var(--glass-bg); box-shadow: var(--glass-sh); border: 1px solid var(--glass-edge); transition: transform .38s var(--ease); }
 .tile:active { transform: scale(.955); }
 @media (hover: hover) { .tile:hover { transform: translate3d(0, -2px, 0); } }
 html.lite .tile { background: var(--surface-solid); }
+
+
+/* ============================================================
+   v4 — yangi rang tizimi (siyoh-binafsha + shisha) va o'lchamlar
+   Ranglar faqat tokens.css'dan; bu yerda — pastel «tinted glass» va yagona ikonka shkalasi
+   ============================================================ */
+/* tez havolalar: har biri o'z pastel rangida shisha */
+.t1 { --tc: var(--sky); } .t2 { --tc: var(--mint); } .t3 { --tc: var(--peach); } .t4 { --tc: var(--pink); } .t5 { --tc: var(--purple); } .t6 { --tc: var(--gold); }
+.tile { --tc: var(--primary); background: linear-gradient(165deg, color-mix(in srgb, var(--tc) 22%, transparent), color-mix(in srgb, var(--tc) 5%, transparent) 70%), var(--glass-bg); gap: 8px; padding: 16px 6px 14px; border-radius: 20px; }
+:root[data-theme="light"] .tile { background: linear-gradient(165deg, color-mix(in srgb, var(--tc) 26%, #fff), color-mix(in srgb, var(--tc) 8%, #fff) 80%); }
+.tile-i { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; font-size: 1.5rem; background: color-mix(in srgb, var(--tc) 24%, transparent); box-shadow: inset 0 1px 0 var(--glass-hi); }
+.tile-i .ic { width: 26px; height: 26px; vertical-align: 0; }
+.tile-l { font-size: 13.5px; }
+html.lite .tile { background: var(--surface-solid); }
+
+/* yagona ikonka shkalasi: matn ichida 1.25em, tugma ichida 1.3em, sarlavhada 1.1em */
+.ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; }
+.ic.em { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+h1 .ic, h2 .ic, h3 .ic { width: 1.1em; height: 1.1em; vertical-align: -.16em; margin-right: 2px; }
+.btn .ic { width: 1.3em; height: 1.3em; } .btn.sm .ic { width: 1.2em; height: 1.2em; }
+.stat .ic, .card .ic.em { vertical-align: -.2em; }
+.badge .ic, .chip .ic { width: 1.1em; height: 1.1em; vertical-align: -.15em; }
+
+/* panel va menyu: kattaroq, aniqroq */
+.brand-mark { width: 38px; height: 38px; border-radius: 12px; } .brand-mark .ic { width: 23px; height: 23px; }
+.brand { font-size: 17px; }
+.icon-btn { width: 44px; height: 44px; } .icon-btn .ic { width: 25px; height: 25px; }
+.nav-ic { width: 38px; height: 38px; } .nav-ic .ic { width: 22px; height: 22px; }
+.drawer-nav a { font-size: 15.5px; gap: 12px; }
+.who-text strong { font-size: 16px; }
+@media (min-width: 1024px) {
+  .drawer-nav a { min-height: 44px; font-size: 15px; } .drawer-nav a .nav-ic { width: 34px; height: 34px; } .drawer-nav a .nav-ic .ic { width: 20px; height: 20px; }
+}
+@media (min-width: 1024px) and (max-height: 860px) { .drawer-nav a { min-height: 40px; font-size: 14.5px; } .drawer-nav a .nav-ic { width: 30px; height: 30px; } .drawer-nav a .nav-ic .ic { width: 18px; height: 18px; } }
+.tabbar .nav-ic { width: 48px; height: 32px; } .tabbar .nav-ic .ic { width: 26px; height: 26px; } .tabbar a.active .nav-ic { width: 58px; }
+.tabbar a, .tabbar button { font-size: 11.5px; }
+.tabbar .nav-t { font-size: 11.5px; }
+@media (max-width: 1023px) { .drawer-nav a .nav-ic { width: 44px; height: 44px; } .drawer-nav a .nav-ic .ic { width: 25px; height: 25px; } .drawer-nav a { font-size: 13px; } }
+
+/* matn va ma'lumot o'lchamlari: aniq ierarxiya */
+.stat-v { font-size: 1.9rem; } .stat-l { font-size: 14.5px; } .stat-s { font-size: 13.5px; }
+td, table { font-size: 14.5px; } th { font-size: 12px; }
+.card h2 { font-size: 1.2rem; margin-bottom: 14px; }
+.badge { font-size: 12.5px; } .chip { font-size: 13.5px; }
+.tab { font-size: 15px; } .tab .ic { width: 1.25em; height: 1.25em; }
+.hero-hi { font-size: 1.45rem; } .hero-sub { font-size: 14.5px; }
+.hero-streak { padding: 8px 14px; } .hero-streak b { font-size: 1.7rem; }
+.hero-bar { height: 10px; }
+.medal-ico .ic { width: 1em; height: 1em; vertical-align: 0; }
+.nf-art .ic, .empty .ic { vertical-align: 0; }
+@media (max-width: 640px) {
+  .stat-v { font-size: 1.5rem; }
+  .tile-i { width: 42px; height: 42px; } .tile-i .ic { width: 24px; height: 24px; } .tile-l { font-size: 12.5px; }
+  .hero-hi { font-size: 1.2rem; }
+}
+
+/* qalqib turuvchi yaltiroq chiziq: kartaning yuqori qirrasida binafsha→moviy sheen */
+.card::before, .stat::before { content: ""; position: absolute; left: 14%; right: 14%; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary-2) 55%, #fff), color-mix(in srgb, var(--sky) 70%, #fff), transparent); opacity: .55; }
+.card, .stat { position: relative; }
+html.lite .card::before, html.lite .stat::before { display: none; }
+
+
+
+/* ============ v5 — qora · lime · periwinkle · muzlagan suv: lime ustida qora matn, yangi pastel kartalar ============ */
+.brand-mark, .drawer-nav a.active .nav-ic, .tabbar a.active .nav-ic, .chip.on, .btn:not(.ghost):not(.danger):not(.ok) { color: var(--on-grad); }
+.brand-mark .ic, .tabbar a.active .nav-ic .ic { color: var(--on-grad); }
+.btn { border-color: rgba(255, 255, 255, .35); text-shadow: none; }
+.btn:not(.ghost):not(.danger):not(.ok) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(60, 90, 0, .25), 0 10px 20px -10px var(--btn-glow); }
+.tab.active .ic { color: var(--primary); }
+:root[data-theme="light"] .tab.active { color: var(--text); }
+.bar > span, .bar span { background: linear-gradient(90deg, var(--sky), var(--purple) 60%, #c6f432); }
+:root[data-theme="light"] .bar > span, :root[data-theme="light"] .bar span { background: linear-gradient(90deg, var(--sky), var(--purple) 60%, #a9d61b); }
+.opt.sel .mark { color: var(--primary-text); }
+.badge.ok, .stat.ok .stat-v { color: var(--ok); }
+/* lime nuqta va faol belgilar */
+.pdot { background: #c6f432; box-shadow: 0 0 0 3px rgba(198, 244, 50, .2); }
+/* bosh sahifa tez havolalari: muzlagan suv / periwinkle / lime pastel shisha */
+.t1 { --tc: var(--sky); } .t2 { --tc: var(--purple); } .t3 { --tc: #c6f432; } .t4 { --tc: var(--pink); } .t5 { --tc: var(--mint); } .t6 { --tc: var(--sky); }
+:root[data-theme="light"] .t3 { --tc: #b9e020; }
+/* yengil/past daraja: oddiy qora yuza */
+html.lite .brand-mark, html.lite .btn:not(.ghost) { background: var(--grad); }

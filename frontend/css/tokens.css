@@ -5,46 +5,49 @@
 :root {
   color-scheme: dark;
   --ease: cubic-bezier(.32, .72, 0, 1); --ease-out: cubic-bezier(.22, 1, .36, 1);
-  /* asos: grafit / ko'mir, sal ko'kimtir */
-  --bg: #0b0d12; --text: #f5f6f8; --muted: #9aa2b1;
-  /* aksent: bitta yumshoq po'lat-ko'k; boshqa rang minimal */
-  --primary: #8fb0e8; --primary-2: #b4c8ee; --primary-text: #ffffff; --primary-soft: rgba(143, 176, 232, .16);
-  --pink: #d8a9bd; --peach: #d9b79c; --mint: #8fd0bd; --sky: #8fb9e8;
-  --ok: #72d3a2; --ok-soft: rgba(114, 211, 162, .15); --warn: #e6c27e; --warn-soft: rgba(230, 194, 126, .17); --bad: #ee8b97; --bad-soft: rgba(238, 139, 151, .17);
-  --gold: #e8c776; --orange: #e6a574; --purple: #b9a7e6; --teal: #8fd0bd;
-  /* shisha qatlamlari: Fresnel qirra, yaltirash, pastki nur */
-  --surface: rgba(34, 38, 48, .56); --surface-solid: #161a23; --surface2: rgba(255, 255, 255, .07); --border: rgba(255, 255, 255, .08);
-  --glass-hi: rgba(255, 255, 255, .24); --glass-edge: rgba(255, 255, 255, .10); --field: rgba(255, 255, 255, .06);
-  --sheen: rgba(255, 255, 255, .075); --rim-l: rgba(255, 255, 255, .08); --rim-r: rgba(170, 200, 255, .07); --glow: rgba(120, 160, 230, .13);
-  --shadow-c: rgba(0, 0, 0, .55);
-  --shadow: 0 12px 30px -14px var(--shadow-c);
-  --shadow-lg: 0 30px 70px -20px rgba(0, 0, 0, .75);
+  /* palitra: qora · lime · periwinkle · muzlagan suv. Qora asos, lime — asosiy aksent (tugma, faol holat), periwinkle va muzlagan suv — shisha nurlari */
+  --bg: #060709; --text: #f3f5fa; --muted: #9ea3b6;
+  --primary: #c6f432; --primary-2: #dcff7a; --primary-text: #0a0c08; --on-grad: #0a0c08; --primary-soft: rgba(198, 244, 50, .14);
+  --pink: #b9c1ff; --peach: #dfff8a; --mint: #8fe6d8; --sky: #a9e8f6;
+  --ok: #6fe3a8; --ok-soft: rgba(111, 227, 168, .16); --warn: #f0cb7c; --warn-soft: rgba(240, 203, 124, .18); --bad: #ff8fa3; --bad-soft: rgba(255, 143, 163, .18);
+  --gold: #e2ff63; --orange: #ffb27d; --purple: #929fff; --teal: #8fe6d8;
+  /* shisha: chapda periwinkle, o'ngda muzlagan suv Fresnel qirralari */
+  --surface: rgba(22, 25, 36, .62); --surface-solid: #0f1119; --surface2: rgba(255, 255, 255, .07); --border: rgba(255, 255, 255, .105);
+  --glass-hi: rgba(255, 255, 255, .22); --glass-edge: rgba(236, 240, 255, .13); --field: rgba(255, 255, 255, .06);
+  --sheen: rgba(214, 224, 255, .085); --rim-l: rgba(146, 159, 255, .30); --rim-r: rgba(169, 232, 246, .28); --glow: rgba(146, 159, 255, .17);
+  --shadow-c: rgba(0, 0, 0, .72);
+  --shadow: 0 14px 34px -16px var(--shadow-c);
+  --shadow-lg: 0 32px 74px -22px rgba(0, 0, 0, .85);
   --blur: blur(16px) saturate(1.5);
   --radius: 24px; --r-md: 18px; --r-sm: 13px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
-  --mesh-a: rgba(72, 104, 176, .32); --mesh-b: rgba(120, 132, 164, .15); --mesh-c: rgba(46, 88, 150, .24); --mesh-d: rgba(96, 96, 116, .14);
-  --grad: linear-gradient(150deg, #7399dc, #4d73b8);
-  --silver: linear-gradient(180deg, #ffffff, #a9b6cf);
+  --mesh-a: rgba(130, 145, 255, .38); --mesh-b: rgba(169, 232, 246, .18); --mesh-c: rgba(198, 244, 50, .13); --mesh-d: rgba(130, 145, 255, .22);
+  --grad: linear-gradient(150deg, #e0ff63, #bdf02c 55%, #a2dc28);
+  --silver: linear-gradient(180deg, #ffffff, #c9d4f4);
+  --btn-glow: rgba(190, 240, 50, .5);
   /* landing nomlari (moslik uchun) */
-  --ink: var(--text); --line: var(--border); --accent: var(--primary); --on-accent: #fff; --accent-soft: var(--primary-soft); --sign-blue: var(--primary);
-  --ok-bg: var(--ok-soft); --road-line: var(--border); --asphalt: #080a0f;
+  --ink: var(--text); --line: var(--border); --accent: var(--primary); --on-accent: #0a0c08; --accent-soft: var(--primary-soft); --sign-blue: var(--purple);
+  --ok-bg: var(--ok-soft); --road-line: var(--border); --asphalt: #05060a;
   --font-display: var(--font); --font-body: var(--font);
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #eef1f6; --text: #14171d; --muted: #626a78;
-  --primary: #3f78c9; --primary-2: #5f8fd6; --primary-text: #ffffff; --primary-soft: rgba(63, 120, 201, .11);
-  --ok: #1f8f5f; --ok-soft: rgba(31, 143, 95, .12); --warn: #a8680a; --warn-soft: rgba(168, 104, 10, .13); --bad: #c6354a; --bad-soft: rgba(198, 53, 74, .11);
-  --gold: #c99a1c; --orange: #cf7a3c; --purple: #7d63c9; --teal: #1f9d86;
-  --surface: rgba(255, 255, 255, .62); --surface-solid: #f7f9fc; --surface2: rgba(40, 60, 100, .07); --border: rgba(30, 50, 90, .10);
-  --glass-hi: rgba(255, 255, 255, .95); --glass-edge: rgba(255, 255, 255, .72); --field: rgba(255, 255, 255, .7);
-  --sheen: rgba(255, 255, 255, .7); --rim-l: rgba(255, 255, 255, .85); --rim-r: rgba(120, 160, 220, .10); --glow: rgba(100, 140, 210, .12);
-  --shadow-c: rgba(40, 60, 110, .30);
-  --shadow-lg: 0 28px 60px -20px rgba(40, 60, 110, .38);
-  --mesh-a: rgba(168, 194, 236, .6); --mesh-b: rgba(224, 229, 240, .8); --mesh-c: rgba(188, 210, 236, .55); --mesh-d: rgba(236, 236, 242, .7);
-  --grad: linear-gradient(150deg, #4f86d6, #3a68b3);
-  --silver: linear-gradient(180deg, #25324a, #5a78ac);
-  --asphalt: #1b2233;
+  /* ochiq rejim: muzlagan suv fon, qora matn, periwinkle havolalar, lime tugmalar */
+  --bg: #e9f6fa; --text: #0b0d14; --muted: #566074;
+  --primary: #4a58dc; --primary-2: #7a88ff; --primary-text: #ffffff; --on-grad: #0a0c08; --primary-soft: rgba(74, 88, 220, .11);
+  --pink: #8d98f2; --peach: #b9e020; --mint: #2bb5a2; --sky: #3aa6c8;
+  --ok: #14894f; --ok-soft: rgba(20, 137, 79, .12); --warn: #a86a06; --warn-soft: rgba(168, 106, 6, .13); --bad: #cf3452; --bad-soft: rgba(207, 52, 82, .11);
+  --gold: #8fae0c; --orange: #d9783c; --purple: #5a68ea; --teal: #1d9f90;
+  --surface: rgba(255, 255, 255, .64); --surface-solid: #f6fcfe; --surface2: rgba(50, 80, 130, .07); --border: rgba(40, 70, 120, .13);
+  --glass-hi: rgba(255, 255, 255, .95); --glass-edge: rgba(255, 255, 255, .8); --field: rgba(255, 255, 255, .8);
+  --sheen: rgba(255, 255, 255, .8); --rim-l: rgba(255, 255, 255, .92); --rim-r: rgba(146, 159, 255, .24); --glow: rgba(169, 232, 246, .34);
+  --shadow-c: rgba(40, 70, 120, .28);
+  --shadow-lg: 0 28px 60px -22px rgba(40, 70, 120, .38);
+  --mesh-a: rgba(169, 232, 246, .80); --mesh-b: rgba(190, 199, 255, .62); --mesh-c: rgba(214, 255, 120, .42); --mesh-d: rgba(206, 242, 250, .70);
+  --grad: linear-gradient(150deg, #dcff5a, #b4ea25);
+  --silver: linear-gradient(180deg, #11131c, #566074);
+  --btn-glow: rgba(150, 200, 20, .5);
+  --asphalt: #1a2030;
 }
 /* sifat darajalari (js/quality.js): blur faqat yuqori qatlamlarda va qurilma kuchiga qarab */
 html.q-mid { --blur: blur(10px) saturate(1.3); }
@@ -61,7 +64,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
     radial-gradient(58vmax 48vmax at 78% 106%, var(--mesh-c), transparent 64%),
     radial-gradient(42vmax 38vmax at -6% 94%, var(--mesh-d), transparent 64%); }
 h1, h2, h3 { letter-spacing: -.02em; }
-::selection { background: var(--primary-soft); }
+::selection { background: color-mix(in srgb, var(--purple) 35%, transparent); }
 a { color: var(--primary); }
 
 /* nafas oluvchi fon (faqat transform — GPU, yuqori va o'rta daraja) */

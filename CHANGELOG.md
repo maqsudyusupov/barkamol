@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.6.0] — 2026-12-20
+### Changed
+- **New palette: black · lime · periwinkle · frozen water** (`css/tokens.css`). Near-black base, lime (`#c6f432`) as the primary accent with dark text on lime surfaces, periwinkle and icy-aqua glass glows and Fresnel edges. Light theme: frozen-water background, black text, periwinkle links, lime buttons.
+- Hero, landing panels, tiles, progress bars and the landing road illustration restyled to the palette; new `--on-grad` token guarantees readable text on lime.
+- README screenshots regenerated.
+
+## [2.5.0] — 2026-12-20
+### Changed
+- **New colour system** (`css/tokens.css`): deep ink-violet background instead of near-black graphite; indigo → violet → sky gradient accent; violet/blue iridescent glass edges; brighter aurora background. Light theme redone as pearl-lavender with lavender, peach, mint and pink pastels. Hard-coded steel-blue colours in the hero, landing panels, buttons and progress bars were replaced with tokens.
+- Quick-link tiles are now pastel "tinted glass" with icon badges.
+- **Icon and element sizes** unified: one icon scale (text 1.25em, buttons 1.3em, headings 1.1em), larger sidebar / tab bar / mobile sheet icons, clearer stat, table, tab and hero typography.
+- Browser `theme-color` updated; all README screenshots regenerated.
+
 ## [2.4.0] — 2026-12-20
 ### Added
 - `docs/screenshots/` — 39 screenshots of the student, teacher, founder and developer interfaces, the landing page, mobile views and the light theme, shown in a README gallery.
@@ -129,6 +142,8 @@ Older entries were condensed when the documentation was translated to English.
 ### Added
 - First working version: accounts, single active session, practice / exam, teacher and founder panels, finance, audit log.
 
+[2.6.0]: ../../compare/v2.5.0...v2.6.0
+[2.5.0]: ../../compare/v2.4.0...v2.5.0
 [2.4.0]: ../../compare/v2.3.1...v2.4.0
 [2.3.1]: ../../compare/v2.3.0...v2.3.1
 [2.3.0]: ../../releases/tag/v2.3.0
