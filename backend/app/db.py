@@ -788,6 +788,10 @@ def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA_SOCIAL)
     conn.executescript(SCHEMA_USAGE)
     _add_column(conn, "users", "last_seen_at", "TEXT")
+    _add_column(conn, "student_learning_goals", "exam_date", "TEXT")          # o'quvchi belgilagan imtihon sanasi
+    _add_column(conn, "student_mistakes", "review_stage", "INTEGER NOT NULL DEFAULT 0")   # oraliq takrorlash bosqichi
+    _add_column(conn, "student_mistakes", "next_review_at", "TEXT")           # keyingi takrorlash sanasi (faqat o'zlashtirilganlar)
+    conn.execute("UPDATE student_mistakes SET next_review_at=date('now','+1 day') WHERE status='mastered' AND next_review_at IS NULL")
     from .services import usage as _usage
     _usage.backfill(conn)
     _add_column(conn, "students", "show_online", "INTEGER NOT NULL DEFAULT 1")   # boshqa o'quvchilarga onlayn holatni ko'rsatish

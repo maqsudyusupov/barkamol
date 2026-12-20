@@ -5,12 +5,12 @@
 **A modern, fast, self-hosted theory-learning platform for driving schools.**
 Practice tests, exam simulation, group management, finance and a multiplayer quiz — in a single lightweight FastAPI app.
 
-![Version](https://img.shields.io/badge/version-2.7.0-6e8efb?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.8.0-6e8efb?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![Frontend](https://img.shields.io/badge/frontend-vanilla%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Tests](https://img.shields.io/badge/tests-216%20passing-2ea44f?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-217%20passing-2ea44f?style=flat-square)
 ![UI language](https://img.shields.io/badge/UI-Uzbek%20🇺🇿-1eb53a?style=flat-square)
 
 [Screenshots](#-screenshots) · [Features](#-features) · [Quick start](#-quick-start) · [Deployment](#-deployment) · [Configuration](#-configuration) · [Security](#-security) · [Changelog](CHANGELOG.md)
@@ -126,7 +126,7 @@ All screenshots use the bundled demo data (dark theme by default; a light theme 
 
 ### For students
 - **Practice mode** with instant answers and explanations, and **exam mode** with a timer, results revealed only after submission, and resume-after-refresh.
-- **Tickets**, **marathons** (20–200 questions), **daily study**, a **mistakes list** (a mistake is "mastered" after 3 correct answers in a row), topic analytics, goals, weekly progress and streaks, an **exam readiness score**, **saved questions with notes**, **daily quests** and an **activity calendar**. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is planned next.
+- **Tickets**, **marathons** (20–200 questions), **daily study**, a **mistakes list** (a mistake is "mastered" after 3 correct answers in a row), topic analytics, goals, weekly progress and streaks, an **exam readiness score**, **saved questions with notes**, **daily quests** an **activity calendar**, an **exam-date study plan**, **spaced-repetition reviews** and **offline support (PWA)**. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is planned next.
 - **Road-sign library** with groups, meanings and similar-sign hints; **lesson mini-tests**.
 - **XP ranking** (group / branch / global, weekly and all-time), **14 medals** with 8+ levels, **friends** and profiles, optional Telegram-style **online / last-seen** status.
 - **Battle** — a Kahoot-style multiplayer quiz (Accuracy or Kahoot-style scoring), with hidden results until everyone finishes and automatic handling of inactive players.
@@ -171,7 +171,7 @@ All screenshots use the bundled demo data (dark theme by default; a light theme 
 | Auth | Server-side sessions (HttpOnly cookie), Argon2id, CSRF token |
 | Frontend | Vanilla JS, HTML, CSS — no build step, no framework |
 | Deploy | Ubuntu / Debian, systemd, nginx, Let's Encrypt |
-| Tests | pytest (216 passing) |
+| Tests | pytest (217 passing) |
 
 ## 🚀 Quick start
 
@@ -296,7 +296,7 @@ barkamol/
 │  │  ├─ routers/     auth, founder, content, teacher, student, battles, social,
 │  │  │               profile, notifications, media, site
 │  │  └─ services/    business logic (auth, finance, exam, battles, assignments, usage, …)
-│  └─ tests/          216 tests (service level + security)
+│  └─ tests/          217 tests (service level + security)
 ├─ frontend/
 │  ├─ index.html  app.html  404.html
 │  ├─ css/            tokens.css  glass.css  landing.css  app.css

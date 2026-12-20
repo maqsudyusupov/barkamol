@@ -17,6 +17,7 @@ class StartIn(BaseModel):
     count: int | None = None
     mistakes_only: bool = False
     saved_only: bool = False
+    review_only: bool = False
     mode: str | None = Field(default=None, pattern="^(marathon|daily|simulator)$")
     ticket_id: int | None = None
     sign_id: int | None = None
@@ -152,6 +153,7 @@ class GoalsIn(BaseModel):
     daily_target: int
     weekly_target: int
     reminder_enabled: bool = False
+    exam_date: str | None = Field(default=None, max_length=10)
 
 
 @router.get("/student/tickets")
@@ -182,7 +184,7 @@ def goals(user=Depends(student_only), conn=Depends(get_conn)):
 
 @router.put("/student/goals")
 def set_goals(body: GoalsIn, user=Depends(student_only), conn=Depends(get_conn)):
-    return learning.set_goals(conn, user["id"], body.daily_target, body.weekly_target, body.reminder_enabled)
+    return learning.set_goals(conn, user["id"], body.daily_target, body.weekly_target, body.reminder_enabled, body.exam_date)
 
 
 @router.get("/student/readiness")

@@ -11,6 +11,7 @@ from . import audit, media as media_svc, notify, points
 from . import settings as sysset
 from .common import need, page, today
 
+REVIEW_GAPS = (1, 3, 7, 14, 30)   # o'zlashtirilgan xatoni takrorlash oraliqlari (kun)
 MASTERED_AFTER = 3   # ketma-ket to'g'ri javoblar -> "o'zlashtirildi" (hujjat 20.3: 2–3 marta)
 
 
@@ -29,8 +30,8 @@ def record_result(conn, student_id: int, question_id: int, ok: bool) -> None:
     mastered = False
     if not ok:
         if m:
-            conn.execute("UPDATE student_mistakes SET wrong_count=wrong_count+1,last_wrong_at=?,consecutive_correct=0,status='active' "
-                         "WHERE student_id=? AND question_id=?", (now, student_id, question_id))
+            conn.execute("UPDATE student_mistakes SET wrong_count=wrong_count+1,last_wrong_at=?,consecutive_correct=0,status='active',"
+                         "review_stage=0,next_review_at=NULL WHERE student_id=? AND question_id=?", (now, student_id, question_id))
         else:
             conn.execute("INSERT INTO student_mistakes(student_id,question_id,first_wrong_at,last_wrong_at) VALUES (?,?,?,?)",
                          (student_id, question_id, now, now))
@@ -39,7 +40,22 @@ def record_result(conn, student_id: int, question_id: int, ok: bool) -> None:
         conn.execute("UPDATE student_mistakes SET consecutive_correct=?, status=? WHERE student_id=? AND question_id=?",
                      (c, "mastered" if c >= MASTERED_AFTER else "active", student_id, question_id))
         mastered = c >= MASTERED_AFTER
+        if mastered:   # o'zlashtirildi -> 1 kundan keyin takrorlash
+            conn.execute("UPDATE student_mistakes SET review_stage=0,next_review_at=? WHERE student_id=? AND question_id=?",
+                         ((date.fromisoformat(day) + timedelta(days=REVIEW_GAPS[0])).isoformat(), student_id, question_id))
+    elif m and m["status"] == "mastered" and m["next_review_at"] and m["next_review_at"] <= day:   # muddatli takrorlash to'g'ri yechildi
+        st = min(m["review_stage"] + 1, len(REVIEW_GAPS) - 1)
+        conn.execute("UPDATE student_mistakes SET review_stage=?,next_review_at=? WHERE student_id=? AND question_id=?",
+                     (st, (date.fromisoformat(day) + timedelta(days=REVIEW_GAPS[st])).isoformat(), student_id, question_id))
     points.on_answer(conn, student_id, question_id, bool(ok), mastered)
+
+
+def due_review_ids(conn, student_id: int) -> list[int]:
+    """Takrorlash muddati kelgan (o'zlashtirilgan) savollar — oraliq takrorlash (1/3/7/14/30 kun)."""
+    return [r[0] for r in conn.execute(
+        "SELECT m.question_id FROM student_mistakes m JOIN questions q ON q.id=m.question_id "
+        "WHERE m.student_id=? AND m.status='mastered' AND m.next_review_at IS NOT NULL AND m.next_review_at<=? AND q.status='published'",
+        (student_id, today()))]
 
 
 def active_mistake_ids(conn, student_id: int) -> list[int]:
@@ -71,18 +87,27 @@ def mistakes(conn, student_id: int, status: str = "active", limit=50, offset=0) 
 
 
 def get_goals(conn, student_id: int) -> dict:
-    r = conn.execute("SELECT daily_target,weekly_target,reminder_enabled FROM student_learning_goals WHERE student_id=?", (student_id,)).fetchone()
-    return dict(r) if r else {"daily_target": 10, "weekly_target": 70, "reminder_enabled": 0}
+    r = conn.execute("SELECT daily_target,weekly_target,reminder_enabled,exam_date FROM student_learning_goals WHERE student_id=?", (student_id,)).fetchone()
+    return dict(r) if r else {"daily_target": 10, "weekly_target": 70, "reminder_enabled": 0, "exam_date": None}
 
 
-def set_goals(conn, student_id: int, daily_target: int, weekly_target: int, reminder_enabled: bool = False) -> dict:
+def set_goals(conn, student_id: int, daily_target: int, weekly_target: int, reminder_enabled: bool = False, exam_date: str | None = None) -> dict:
+    if exam_date:
+        try:
+            ed = date.fromisoformat(exam_date)
+        except ValueError:
+            ed = None
+        need(ed and ed >= date.fromisoformat(today()), 422, "validation", "Imtihon sanasi bugundan oldin bo'lmasligi kerak (YYYY-OO-KK).")
+    else:
+        exam_date = None
     need(isinstance(daily_target, int) and 5 <= daily_target <= 200, 422, "validation", "Kunlik maqsad 5 dan 200 gacha bo'lishi kerak.")
     need(isinstance(weekly_target, int) and daily_target <= weekly_target <= 1400, 422, "validation",
          "Haftalik maqsad kunlik maqsaddan kam bo'lmasligi kerak (eng ko'pi 1400).")
     with tx(conn):
-        conn.execute("INSERT INTO student_learning_goals(student_id,daily_target,weekly_target,reminder_enabled) VALUES (?,?,?,?) "
+        conn.execute("INSERT INTO student_learning_goals(student_id,daily_target,weekly_target,reminder_enabled,exam_date) VALUES (?,?,?,?,?) "
                      "ON CONFLICT(student_id) DO UPDATE SET daily_target=excluded.daily_target, weekly_target=excluded.weekly_target,"
-                     " reminder_enabled=excluded.reminder_enabled", (student_id, daily_target, weekly_target, int(bool(reminder_enabled))))
+                     " reminder_enabled=excluded.reminder_enabled, exam_date=excluded.exam_date",
+                     (student_id, daily_target, weekly_target, int(bool(reminder_enabled)), exam_date))
     return get_goals(conn, student_id)
 
 
@@ -147,6 +172,31 @@ def topic_stats(conn, student_id: int) -> dict:
             "weak": sorted((t for t in topics if t["level"] == "weak"), key=lambda t: t["accuracy"]), "top_mistakes": top}
 
 
+def study_plan(conn, student_id: int) -> dict | None:
+    """Imtihon sanasigacha reja: qolgan kunlar va kuniga tavsiya etilgan savollar soni (faqat maslahat, maqsadni o'zgartirmaydi)."""
+    g = get_goals(conn, student_id)
+    if not g.get("exam_date"):
+        return None
+    days = (date.fromisoformat(g["exam_date"]) - date.fromisoformat(today())).days
+    total = conn.execute("SELECT COUNT(*) FROM questions WHERE status='published' AND needs_image=0").fetchone()[0]
+    seen = conn.execute("SELECT COUNT(*) FROM question_attempt_stats s JOIN questions q ON q.id=s.question_id "
+                        "WHERE s.student_id=? AND s.correct_count>0 AND q.status='published'", (student_id,)).fetchone()[0]
+    left = max(0, total - seen)
+    mk = conn.execute("SELECT COUNT(*) FROM student_mistakes WHERE student_id=? AND status='active'", (student_id,)).fetchone()[0]
+    work = left + mk * 2 + len(due_review_ids(conn, student_id))
+    rec = None if days <= 0 else max(5, min(200, -(-work // days)))
+    if days < 0:
+        msg = "Imtihon sanasi o'tib ketgan — yangi sana belgilang."
+    elif days == 0:
+        msg = "Imtihon bugun! Omad tilaymiz 🍀"
+    elif left == 0 and mk == 0:
+        msg = "Barcha savollar ko'rib chiqilgan — takrorlash bilan davom eting."
+    else:
+        msg = f"Imtihongacha {days} kun. Hali yechilmagan: {left} ta savol, faol xato: {mk} ta."
+    return {"exam_date": g["exam_date"], "days_left": days, "unseen": left, "mistakes_active": mk, "recommended_daily": rec,
+            "on_track": rec is None or rec <= g["daily_target"], "message": msg}
+
+
 def dashboard_extras(conn, student_id: int) -> dict:
     """Bosh sahifaning yangi bloklari (hujjat 20.1)."""
     goals = get_goals(conn, student_id)
@@ -161,7 +211,8 @@ def dashboard_extras(conn, student_id: int) -> dict:
     mk = conn.execute("SELECT COUNT(*) FROM student_mistakes WHERE student_id=? AND status='active'", (student_id,)).fetchone()[0]
     q = quests(conn, student_id, goals, today_row, mk)
     return {"goals": goals, "today": {"answered": today_row["answered"], "target": goals["daily_target"]},
-            "readiness": readiness(conn, student_id, ts), "quests": q,
+            "readiness": readiness(conn, student_id, ts), "quests": q, "plan": study_plan(conn, student_id),
+            "reviews_due": len(due_review_ids(conn, student_id)),
             "week": {**wk, "target": goals["weekly_target"]}, "streak": streak(conn, student_id),
             "mistakes_active": mk, "weak_topics": ts["weak"][:5],
             "continue_lesson": dict(nxt) if nxt else None}

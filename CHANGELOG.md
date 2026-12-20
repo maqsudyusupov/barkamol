@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.8.0] — 2026-12-21
+### Added
+- **Exam date and study plan:** students set an exam date (Analytics → Goals); the dashboard shows days left and a recommended daily question count based on unseen questions, active mistakes and due reviews. Advisory only — goals and scoring are not changed.
+- **Spaced repetition:** a mastered mistake is scheduled for review after 1 → 3 → 7 → 14 → 30 days. A "Takrorlash" button on the dashboard starts a review session (`review_only`); a wrong answer returns the question to the active mistakes list. Existing mastered mistakes are scheduled automatically on upgrade.
+- **Offline mode (PWA):** `/sw.js` service worker caches the app shell and static assets (versioned by `APP_VERSION`); API responses are never cached.
+### Database
+- New columns (added automatically): `student_learning_goals.exam_date`, `student_mistakes.review_stage`, `student_mistakes.next_review_at`.
+
 ## [2.7.0] — 2026-12-21
 ### Added
 - **Exam readiness score (0–100)** with a label (Boshlang'ich → Imtihonga tayyor): recent accuracy, topic coverage, latest exam/simulator results and mistakes backlog, plus up to three concrete tips. Shown on the dashboard and the analytics page (`GET /student/readiness`).

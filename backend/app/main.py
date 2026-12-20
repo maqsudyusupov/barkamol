@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.applications import Starlette
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -144,6 +144,14 @@ def _versioned_page(name: str) -> HTMLResponse:
             html = re.sub(r'((?:src|href)="(?:js|css)/[^"?]+)"', lambda m: f'{m.group(1)}?v={APP_VERSION}"', f.read())
         _page_cache[name] = html
     return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/sw.js")
+def service_worker():
+    """Oflayn rejim: statik fayllarni keshlaydi (API hech qachon keshlanmaydi). Versiya o'zgarsa kesh yangilanadi."""
+    with open(os.path.join(_frontend, "sw.js"), encoding="utf-8") as f:
+        body = f.read().replace("__VERSION__", APP_VERSION)
+    return Response(body, media_type="text/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
 
 
 @app.get("/app")

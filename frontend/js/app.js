@@ -283,3 +283,6 @@ function blockedScreen() {
     h("a", { class: "btn block", href: "#/help", text: "Yordam sahifasiga o'tish" }),
     h("div", { class: "row center" }, again, h("button", { class: "btn ghost", type: "button", text: "Chiqish", onclick: () => $("#logout").click() }))));
 }
+
+/* Oflayn rejim: service worker faqat statik fayllarni keshlaydi */
+if ("serviceWorker" in navigator && location.protocol !== "file:") window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });

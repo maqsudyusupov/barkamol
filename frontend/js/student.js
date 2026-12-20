@@ -49,6 +49,16 @@ function calendarView(C) {
     h("div", { class: "row between" }, h("small", { class: "muted", text: `${C.active_days} faol kun · ${C.total_answered} javob` }),
       h("small", { class: "heat-legend muted" }, "Kam ", [0, 1, 2, 3, 4].map((l) => h("span", { class: "heat-cell l" + l })), " Ko'p")));
 }
+function planCard(P, due) {
+  const kids = [];
+  if (P) kids.push(h("div", null, h("strong", { text: P.days_left > 0 ? `${P.days_left} kun qoldi` : P.days_left === 0 ? "Bugun imtihon" : "Sana o'tgan" }), h("span", { class: "muted", text: ` · ${fmtD(P.exam_date)}` })),
+    h("p", { class: "muted", text: P.message }),
+    P.recommended_daily ? h("div", null, badge(`Tavsiya: kuniga ${P.recommended_daily} ta savol`, P.on_track ? "ok" : "warn")) : null);
+  if (due) kids.push(h("div", { class: "row", style: "margin-top:8px" }, h("span", { text: `Takrorlash vaqti kelgan savollar: ${due}` }),
+    h("button", { class: "btn sm", type: "button", text: "Takrorlash", onclick: () => startAttempt({ kind: "practice", count: Math.min(50, Math.max(5, due)), review_only: true }) })));
+  if (!P) kids.push(h("p", { class: "muted" }, "Imtihon sanangizni ", h("a", { href: "#/analytics", text: "Tahlil" }), " sahifasida belgilang — kuniga necha savol yechish kerakligini hisoblab beramiz."));
+  return card("Imtihon rejasi", h("div", null, kids));
+}
 function learningBlocks(L) {
   const wk = L.week, mx = Math.max(1, ...wk.days.map((x) => x.answered));
   const days = h("div", { class: "week" }, wk.days.map((x) => h("div", { class: "day" },
@@ -60,7 +70,8 @@ function learningBlocks(L) {
       h("small", { class: "muted", text: L.continue_lesson ? `Keyingi dars: ${L.continue_lesson.title}` : "" }))),
     card("Haftalik progress", h("div", null, h("div", { text: `${wk.answered} / ${wk.target} savol · to'g'ri: ${wk.correct}` }), bar(wk.answered, wk.target), days,
       h("div", { class: "muted", text: `Ketma-ket kunlar: ${L.streak.current} 🔥 (eng yaxshisi: ${L.streak.best})` }))));
-  const frag = h("div", null, h("div", { class: "grid two" }, L.readiness ? readinessCard(L.readiness) : null, L.quests ? questsCard(L.quests) : null), out);
+  const frag = h("div", null, h("div", { class: "grid two" }, L.readiness ? readinessCard(L.readiness) : null, L.quests ? questsCard(L.quests) : null),
+    planCard(L.plan, L.reviews_due), out);
   if (L.weak_topics.length) frag.append(card("Zaif mavzular", table(["Mavzu", "Javoblar", "To'g'rilik", ""], L.weak_topics.map((w) => [w.topic, w.answered, w.accuracy + "%",
     w.category_id ? h("button", { class: "btn sm", type: "button", text: "Mashq", onclick: () => startAttempt({ kind: "practice", count: 10, category_ids: [w.category_id] }) }) : ""]))));
   return frag;
@@ -450,16 +461,17 @@ route("/analytics", async () => {
   const [ts, g, cal, rd] = await Promise.all([api("GET", "/student/topic-stats"), api("GET", "/student/goals"), api("GET", "/student/activity"), api("GET", "/student/readiness")]);
   const daily = input("number", g.daily_target, { min: 5, max: 200 }), weekly = input("number", g.weekly_target, { min: 5, max: 1400 });
   const rem = h("input", { type: "checkbox", checked: !!g.reminder_enabled });
+  const examDate = input("date", g.exam_date || "", {});
   return h("div", null, h("h1", { text: "Tahlil va maqsadlar" }),
     h("div", { class: "grid two" }, readinessCard(rd), card("Faollik kalendari", calendarView(cal))),
     card("Mavzular kesimida", table(["Mavzu", "Javoblar", "To'g'rilik", "O'rtacha vaqt", "Daraja", ""], ts.topics.map((t) => [t.topic, t.answered, t.accuracy + "%", t.avg_seconds == null ? "—" : t.avg_seconds + " s",
       badge(LEVEL[t.level][0], LEVEL[t.level][1]), t.category_id ? h("button", { class: "btn ghost sm", type: "button", text: "Mashq", onclick: () => startAttempt({ kind: "practice", count: 10, category_ids: [t.category_id] }) }) : ""]), "Hali javoblar yo'q")),
     ts.top_mistakes.length ? card("Eng ko'p xato qilingan savollar", table(["Savol", "Mavzu", "Xatolar"], ts.top_mistakes.map((m) => [trunc(m.text, 120), m.topic, m.wrong_count]))) : null,
     card("Maqsadlarim", h("div", null, h("div", { class: "muted", text: `Ketma-ket kunlar: ${g.streak.current} 🔥 · eng yaxshisi: ${g.streak.best}` }),
-      h("div", { class: "grid two" }, field("Kunlik maqsad (savol)", daily), field("Haftalik maqsad (savol)", weekly)),
+      h("div", { class: "grid two" }, field("Kunlik maqsad (savol)", daily), field("Haftalik maqsad (savol)", weekly), field("Imtihon sanasi (ixtiyoriy)", examDate)),
       h("label", { class: "inline" }, rem, h("span", { text: "Eslatma (kunlik maqsad bajarilmaganda ko'rsatiladi)" })),
       h("div", { style: "margin-top:10px" }, h("button", { class: "btn", type: "button", text: "Saqlash", onclick: async () => {
-        try { await api("PUT", "/student/goals", { daily_target: +daily.value, weekly_target: +weekly.value, reminder_enabled: rem.checked }); toast("Saqlandi.", "ok"); } catch (e) { fail(e); } } })))));
+        try { await api("PUT", "/student/goals", { daily_target: +daily.value, weekly_target: +weekly.value, reminder_enabled: rem.checked, exam_date: examDate.value || null }); toast("Saqlandi.", "ok"); } catch (e) { fail(e); } } })))));
 });
 
 /* ---------- yo'l belgilari kutubxonasi (REF-09) ---------- */

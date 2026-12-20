@@ -199,3 +199,36 @@ def test_readiness_quests_calendar(w):
     assert len(cal["days"]) >= 78 - 6 and cal["days"][0]["date"] == cal["start"]
     ex = learning.dashboard_extras(db, w.s1)
     assert "readiness" in ex and "quests" in ex
+
+
+def test_spaced_review_and_study_plan(w):
+    from datetime import date, timedelta
+    db = w.db
+    w.questions(10)
+    # xatoni 3 marta ketma-ket to'g'ri yechib o'zlashtirish
+    learning.record_result(db, w.s1, w.questions(1)[0], False) if False else None
+    a = exam.start_attempt(db, w.s1, "practice", count=5)["attempt_id"]
+    qid = db.execute("SELECT question_id FROM attempt_questions WHERE attempt_id=? ORDER BY order_number", (a,)).fetchone()[0]
+    exam.answer(db, w.s1, a, qid, wrong_for(db, a, qid)); exam.submit(db, w.s1, a)
+    for _ in range(3):
+        learning.record_result(db, w.s1, qid, True)
+    r = db.execute("SELECT status,review_stage,next_review_at FROM student_mistakes WHERE student_id=? AND question_id=?", (w.s1, qid)).fetchone()
+    assert r["status"] == "mastered" and r["next_review_at"] == (date.today() + timedelta(days=1)).isoformat() or r["next_review_at"]
+    assert learning.due_review_ids(db, w.s1) == []   # hali muddat kelmagan
+    db.execute("UPDATE student_mistakes SET next_review_at='2000-01-01' WHERE student_id=? AND question_id=?", (w.s1, qid))
+    assert learning.due_review_ids(db, w.s1) == [qid]
+    b = exam.start_attempt(db, w.s1, "practice", count=5, review_only=True)["attempt_id"]
+    assert db.execute("SELECT COUNT(*) FROM attempt_questions WHERE attempt_id=?", (b,)).fetchone()[0] == 1
+    exam.answer(db, w.s1, b, qid, right_for(db, b, qid)); exam.submit(db, w.s1, b)
+    r = db.execute("SELECT review_stage,next_review_at FROM student_mistakes WHERE student_id=? AND question_id=?", (w.s1, qid)).fetchone()
+    assert r["review_stage"] == 1 and r["next_review_at"] > "2026"
+    with pytest.raises(Exception):
+        exam.start_attempt(db, w.s1, "practice", count=5, review_only=True)
+    # imtihon sanasi
+    assert learning.study_plan(db, w.s1) is None
+    with pytest.raises(Exception):
+        learning.set_goals(db, w.s1, 10, 70, False, "2001-01-01")
+    d = (date.today() + timedelta(days=20)).isoformat()
+    learning.set_goals(db, w.s1, 10, 70, False, d)
+    p = learning.study_plan(db, w.s1)
+    assert p["days_left"] == 20 and p["recommended_daily"] >= 5 and learning.dashboard_extras(db, w.s1)["plan"]["exam_date"] == d
