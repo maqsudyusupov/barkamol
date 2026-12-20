@@ -11,7 +11,7 @@
     return "dark";
   }
   root.setAttribute("data-theme", stored() || "dark");   // tun rejimi — asosiy
-  function meta(t) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#0b0824" : "#f6f2fb"; }
+  function meta(t) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#060709" : "#e9f6fa"; }
   document.addEventListener("DOMContentLoaded", function () { meta(current()); });
   document.addEventListener("DOMContentLoaded", function () {
     var btn = document.getElementById("theme-btn");

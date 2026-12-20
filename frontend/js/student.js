@@ -23,6 +23,32 @@ function resultRow(a) {
 
 /* ---------- bosh sahifa: o'quv bloklari (hujjat 20.1) ---------- */
 const bar = (v, max) => h("div", { class: "bar", role: "img", "aria-label": `${v} / ${max}` }, h("span", { style: `width:${Math.min(100, max ? Math.round(100 * v / max) : 0)}%` }));
+const READY_TONE = (n) => (n >= 85 ? "ok" : n >= 65 ? "" : n >= 40 ? "warn" : "bad");
+function readinessCard(R) {
+  return card("Imtihonga tayyorlik", h("div", { class: "ready" },
+    h("div", { class: "ready-top" }, h("div", { class: "ready-num " + READY_TONE(R.score) }, h("b", { text: String(R.score) }), h("span", { text: "/100" })),
+      h("div", null, badge(R.label, READY_TONE(R.score)), h("div", { class: "muted", text: `So'nggi 14 kun: ${R.answered_14d} javob, ${R.accuracy_14d}% to'g'ri · mavzular: ${R.topics_covered}/${R.topics_total}` }))),
+    bar(R.score, 100),
+    R.tips.length ? h("ul", { class: "ready-tips" }, R.tips.map((t) => h("li", { text: t }))) : null,
+    h("div", { class: "row", style: "margin-top:10px" }, h("a", { class: "btn ghost sm", href: "#/tickets", text: "Imtihon simulyatori" }), h("a", { class: "btn ghost sm", href: "#/analytics", text: "Batafsil tahlil" }))));
+}
+function questsCard(Q) {
+  const done = Q.filter((x) => x.done).length;
+  return card(`Kunlik vazifalar · ${done}/${Q.length}`, h("ul", { class: "quests" }, Q.map((x) => h("li", { class: "quest" + (x.done ? " done" : "") },
+    h("span", { class: "q-ic", "aria-hidden": "true", text: x.done ? "✓" : "○" }),
+    h("div", { class: "q-body" }, h("div", { text: x.title }), bar(x.progress, x.target)),
+    h("small", { class: "muted", text: `${x.progress}/${x.target}` })))));
+}
+function calendarView(C) {
+  const first = new Date(C.start + "T00:00:00").getDay();   // 0=yakshanba; start har doim dushanba
+  const cols = [];
+  for (let i = 0; i < C.days.length; i += 7) cols.push(C.days.slice(i, i + 7));
+  return h("div", null,
+    h("div", { class: "heat", role: "img", "aria-label": `Oxirgi ${C.weeks} hafta faolligi` }, cols.map((col) => h("div", { class: "heat-col" }, col.map((d) =>
+      h("span", { class: "heat-cell l" + d.level, title: `${d.date}: ${d.answered} javob` }))))),
+    h("div", { class: "row between" }, h("small", { class: "muted", text: `${C.active_days} faol kun · ${C.total_answered} javob` }),
+      h("small", { class: "heat-legend muted" }, "Kam ", [0, 1, 2, 3, 4].map((l) => h("span", { class: "heat-cell l" + l })), " Ko'p")));
+}
 function learningBlocks(L) {
   const wk = L.week, mx = Math.max(1, ...wk.days.map((x) => x.answered));
   const days = h("div", { class: "week" }, wk.days.map((x) => h("div", { class: "day" },
@@ -34,7 +60,7 @@ function learningBlocks(L) {
       h("small", { class: "muted", text: L.continue_lesson ? `Keyingi dars: ${L.continue_lesson.title}` : "" }))),
     card("Haftalik progress", h("div", null, h("div", { text: `${wk.answered} / ${wk.target} savol · to'g'ri: ${wk.correct}` }), bar(wk.answered, wk.target), days,
       h("div", { class: "muted", text: `Ketma-ket kunlar: ${L.streak.current} 🔥 (eng yaxshisi: ${L.streak.best})` }))));
-  const frag = h("div", null, out);
+  const frag = h("div", null, h("div", { class: "grid two" }, L.readiness ? readinessCard(L.readiness) : null, L.quests ? questsCard(L.quests) : null), out);
   if (L.weak_topics.length) frag.append(card("Zaif mavzular", table(["Mavzu", "Javoblar", "To'g'rilik", ""], L.weak_topics.map((w) => [w.topic, w.answered, w.accuracy + "%",
     w.category_id ? h("button", { class: "btn sm", type: "button", text: "Mashq", onclick: () => startAttempt({ kind: "practice", count: 10, category_ids: [w.category_id] }) }) : ""]))));
   return frag;
@@ -111,7 +137,7 @@ route("/start", async () => {
   const mar = select([20, 50, 100, 200].map((n) => ({ value: n, label: n + " ta savol" })), "20");
   root.append(card("Marafon", h("div", { class: "row" }, mar,
     h("button", { class: "btn", type: "button", text: "Marafonni boshlash", onclick: () => startAttempt({ kind: "practice", mode: "marathon", count: +mar.value, category_ids: catSel.value ? [+catSel.value] : null }) }),
-    h("a", { class: "btn", href: "#/tickets", text: "Imtihon simulyatori" }), h("a", { class: "btn ghost", href: "#/tickets", text: "Biletlar" }), h("a", { class: "btn ghost", href: "#/signs", text: "Yo'l belgilari" }))));
+    h("a", { class: "btn", href: "#/tickets", text: "Imtihon simulyatori" }), h("a", { class: "btn ghost", href: "#/tickets", text: "Biletlar" }), h("a", { class: "btn ghost", href: "#/saved", text: "☆ Saqlanganlar" }), h("a", { class: "btn ghost", href: "#/signs", text: "Yo'l belgilari" }))));
   if (tests.public.length) root.append(card("Ochiq testlar", table(["Test", "Savollar", ""], tests.public.map((t) => [h("div", null, h("strong", { text: t.title }), t.description ? h("div", { class: "muted", text: t.description }) : null), t.question_count,
     h("button", { class: "btn sm", type: "button", text: "Boshlash", onclick: () => startAttempt({ kind: "practice", test_id: t.id }) })]))));
   return root;
@@ -128,6 +154,15 @@ route("/run/:id", async ({ id }, onLeave) => {
   if (data.questions.every((q) => q.selected.length)) idx = data.total - 1;
   let baseLeft = data.remaining_seconds, baseAt = performance.now(), busy = false, finishing = false, shownAt = Date.now();
   let pending = null;   // faqat eski ko'p javobli savollar uchun
+  const saved = new Set();
+  api("GET", "/student/bookmarks").then((b) => { b.items.forEach((x) => saved.add(x.question_id)); draw(); }).catch(() => {});
+  const toggleSave = async (q) => {
+    try {
+      if (saved.has(q.question_id)) { await api("DELETE", `/student/bookmarks/${q.question_id}`); saved.delete(q.question_id); toast("Saqlanganlardan olindi.", "ok"); }
+      else { await api("PUT", `/student/bookmarks/${q.question_id}`, {}); saved.add(q.question_id); toast("Savol saqlandi.", "ok"); }
+      draw();
+    } catch (e) { fail(e); }
+  };
   const left = () => (baseLeft == null ? null : Math.max(0, baseLeft - Math.floor((performance.now() - baseAt) / 1000)));
   const root = h("div");
   const timerEl = h("span", { class: "timer", "aria-live": "off" });
@@ -221,6 +256,7 @@ route("/run/:id", async ({ id }, onLeave) => {
         q.is_correct ? "" : `To'g'ri javob: ${q.options.filter((o) => q.correct.includes(o.key)).map((o) => o.text).join(", ")}. `, q.explanation || "") : null);
     const last = idx === data.total - 1;
     clear(foot).append(
+      h("button", { class: "btn ghost" + (saved.has(q.question_id) ? " on" : ""), type: "button", "aria-pressed": saved.has(q.question_id), text: saved.has(q.question_id) ? "★ Saqlangan" : "☆ Saqlash", onclick: () => toggleSave(q) }),
       !locked && q.multi ? h("button", { class: "btn", type: "button", disabled: !(pending && pending.length) || busy, text: "Javobni tasdiqlash", onclick: () => send(q, pending) }) : null,
       last ? h("button", { class: "btn ok", type: "button", disabled: !locked, text: "Yakunlash", onclick: () => finish() })
         : h("button", { class: "btn", type: "button", disabled: !locked, text: "Keyingi →", onclick: () => { idx++; pending = null; shownAt = Date.now(); draw(); window.scrollTo({ top: 0 }); } }));
@@ -350,6 +386,25 @@ route("/mistakes", async () => {
         `${m.consecutive_correct} / ${m.needed}`, fmtD(m.last_wrong_at)]), "Xato qolmadi — siz kuchlisiz 😎")));
 });
 
+/* ---------- saqlangan savollar: belgilab qo'yilgan savollar + shaxsiy izoh ---------- */
+route("/saved", async () => {
+  const r = await api("GET", "/student/bookmarks");
+  const root = h("div", null, h("div", { class: "row between" }, h("h1", { text: "Saqlangan savollar" }),
+    r.total ? h("button", { class: "btn", type: "button", text: "Saqlanganlardan mashq", onclick: () => startAttempt({ kind: "practice", count: Math.min(50, Math.max(5, r.total)), saved_only: true }) }) : null));
+  if (!r.total) { root.append(card(null, h("p", { class: "muted", text: "Hali savol saqlamadingiz. Test paytida savol ostidagi «☆ Saqlash» tugmasini bosing — murakkab savollar shu yerda yig'iladi." }))); return root; }
+  if (r.total < 5) root.append(h("p", { class: "muted", text: "Mashq boshlash uchun kamida 5 ta savol saqlang (kam bo'lsa, ro'yxat tasodifiy savollar bilan to'ldirilmaydi)." }));
+  for (const it of r.items) {
+    const note = h("textarea", { rows: 2, maxlength: 500, placeholder: "Shaxsiy izoh (masalan: qoidani eslab qolish usuli)…", text: it.note || "" });
+    note.value = it.note || "";
+    const box = card(null, h("div", { class: "row between" }, h("strong", { text: trunc(it.text, 160) }), badge(it.topic)), note,
+      h("div", { class: "row", style: "margin-top:8px" },
+        h("button", { class: "btn sm", type: "button", text: "Izohni saqlash", onclick: async () => { try { await api("PUT", `/student/bookmarks/${it.question_id}`, { note: note.value }); toast("Saqlandi.", "ok"); } catch (e) { fail(e); } } }),
+        h("button", { class: "btn ghost sm", type: "button", text: "Olib tashlash", onclick: async () => { try { await api("DELETE", `/student/bookmarks/${it.question_id}`); box.remove(); toast("Olib tashlandi.", "ok"); } catch (e) { fail(e); } } })));
+    root.append(box);
+  }
+  return root;
+});
+
 /* ---------- reyting (Duolingo uslubida: top 50). 1-3 o'rin alohida animatsiyali fon, 4-10 o'rin alohida fon ---------- */
 const tierOf = (rank) => (rank === 1 ? "lb-r1" : rank === 2 ? "lb-r2" : rank === 3 ? "lb-r3" : rank <= 10 ? "lb-top10" : "");
 function boardRow(x, label) {
@@ -392,10 +447,11 @@ route("/leaderboard", async () => {
 /* ---------- tahlil va maqsadlar (REF-07/08/11) ---------- */
 const LEVEL = { strong: ["Kuchli", "ok"], medium: ["O'rta", "warn"], weak: ["Zaif", "bad"], insufficient: ["Ma'lumot kam", ""] };
 route("/analytics", async () => {
-  const [ts, g] = await Promise.all([api("GET", "/student/topic-stats"), api("GET", "/student/goals")]);
+  const [ts, g, cal, rd] = await Promise.all([api("GET", "/student/topic-stats"), api("GET", "/student/goals"), api("GET", "/student/activity"), api("GET", "/student/readiness")]);
   const daily = input("number", g.daily_target, { min: 5, max: 200 }), weekly = input("number", g.weekly_target, { min: 5, max: 1400 });
   const rem = h("input", { type: "checkbox", checked: !!g.reminder_enabled });
   return h("div", null, h("h1", { text: "Tahlil va maqsadlar" }),
+    h("div", { class: "grid two" }, readinessCard(rd), card("Faollik kalendari", calendarView(cal))),
     card("Mavzular kesimida", table(["Mavzu", "Javoblar", "To'g'rilik", "O'rtacha vaqt", "Daraja", ""], ts.topics.map((t) => [t.topic, t.answered, t.accuracy + "%", t.avg_seconds == null ? "—" : t.avg_seconds + " s",
       badge(LEVEL[t.level][0], LEVEL[t.level][1]), t.category_id ? h("button", { class: "btn ghost sm", type: "button", text: "Mashq", onclick: () => startAttempt({ kind: "practice", count: 10, category_ids: [t.category_id] }) }) : ""]), "Hali javoblar yo'q")),
     ts.top_mistakes.length ? card("Eng ko'p xato qilingan savollar", table(["Savol", "Mavzu", "Xatolar"], ts.top_mistakes.map((m) => [trunc(m.text, 120), m.topic, m.wrong_count]))) : null,

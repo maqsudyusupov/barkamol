@@ -540,6 +540,13 @@ CREATE TABLE IF NOT EXISTS student_learning_goals (
   weekly_target INTEGER NOT NULL DEFAULT 70,
   reminder_enabled INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS student_bookmarks (
+  student_id INTEGER NOT NULL REFERENCES students(user_id),
+  question_id INTEGER NOT NULL REFERENCES questions(id),
+  note TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (student_id, question_id)
+);
 CREATE TABLE IF NOT EXISTS student_activity_daily (
   student_id INTEGER NOT NULL REFERENCES students(user_id),
   activity_date TEXT NOT NULL,

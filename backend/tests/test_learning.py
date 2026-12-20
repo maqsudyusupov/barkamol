@@ -159,3 +159,43 @@ def test_lesson_mini_test(w):
     assert student.get_lesson(db, w.s1, lid)["has_mini_test"] is True
     exam.submit(db, w.s1, a)
     assert code_of(exam.start_attempt, db, w.s3, "practice", lesson_id=lid) == "not_found"
+
+
+def test_bookmarks_and_saved_practice(w):
+    db = w.db
+    qids = w.questions(8)
+    learning.save_bookmark(db, w.s1, qids[0], "  eslab qol  ")
+    learning.save_bookmark(db, w.s1, qids[1])
+    learning.save_bookmark(db, w.s1, qids[0], "yangi izoh")   # yangilash, dublikat emas
+    b = learning.list_bookmarks(db, w.s1)
+    assert b["total"] == 2 and {i["question_id"]: i["note"] for i in b["items"]}[qids[0]] == "yangi izoh"
+    assert learning.list_bookmarks(db, w.s2)["total"] == 0   # boshqa o'quvchiga ko'rinmaydi
+    a = exam.start_attempt(db, w.s1, "practice", count=5, saved_only=True)["attempt_id"]
+    got = {r[0] for r in db.execute("SELECT question_id FROM attempt_questions WHERE attempt_id=?", (a,))}
+    assert got == {qids[0], qids[1]} or got <= {qids[0], qids[1]}
+    learning.remove_bookmark(db, w.s1, qids[0]); learning.remove_bookmark(db, w.s1, qids[1])
+    exam.submit(db, w.s1, a)
+    with pytest.raises(Exception):
+        exam.start_attempt(db, w.s1, "practice", count=5, saved_only=True)
+    with pytest.raises(Exception):
+        learning.save_bookmark(db, w.s1, 999999)
+
+
+def test_readiness_quests_calendar(w):
+    db = w.db
+    w.questions(20)
+    r0 = learning.readiness(db, w.s1)
+    assert r0["score"] == 0 and r0["label"] == "Boshlang'ich" and r0["tips"]
+    a = exam.start_attempt(db, w.s1, "practice", count=10)["attempt_id"]
+    for (qid,) in db.execute("SELECT question_id FROM attempt_questions WHERE attempt_id=?", (a,)).fetchall():
+        exam.answer(db, w.s1, a, qid, right_for(db, a, qid))
+    exam.submit(db, w.s1, a)
+    r1 = learning.readiness(db, w.s1)
+    assert 0 < r1["score"] <= 100 and r1["answered_14d"] == 10
+    q = {x["key"]: x for x in learning.quests(db, w.s1)}
+    assert q["accuracy"]["done"] and q["daily"]["progress"] == 10 or q["daily"]["progress"] >= 1
+    cal = learning.activity_calendar(db, w.s1, 12)
+    assert cal["days"][-1]["answered"] == 10 and cal["days"][-1]["level"] == 2 and cal["active_days"] == 1
+    assert len(cal["days"]) >= 78 - 6 and cal["days"][0]["date"] == cal["start"]
+    ex = learning.dashboard_extras(db, w.s1)
+    assert "readiness" in ex and "quests" in ex

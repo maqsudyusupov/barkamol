@@ -109,7 +109,7 @@ def start_attempt(conn, student_id: int, kind: str, profile_id: int | None = Non
                   assignment_id: int | None = None, category_ids: list[int] | None = None,
                   count: int | None = None, mistakes_only: bool = False, mode: str | None = None,
                   ticket_id: int | None = None, sign_id: int | None = None, lesson_id: int | None = None,
-                  feedback: str | None = None) -> dict:
+                  feedback: str | None = None, saved_only: bool = False) -> dict:
     """kind: 'exam' (profil bo'yicha), 'practice' (test yoki tasodifiy/xatolar), 'assignment'."""
     need(kind in ("exam", "practice", "assignment"), 422, "validation", "Noto'g'ri urinish turi.")
     expire_overdue(conn, student_id)
@@ -220,13 +220,16 @@ def start_attempt(conn, student_id: int, kind: str, profile_id: int | None = Non
                     n = count or 10
                     need(isinstance(n, int) and 5 <= n <= 50, 422, "validation", "Savollar soni 5 dan 50 gacha bo'lishi kerak.")
                     only = None
-                    if mistakes_only:
+                    if saved_only:
+                        only = learning.bookmarked_ids(conn, student_id)
+                        need(only, 409, "no_saved", "Saqlangan savollaringiz yo'q.")
+                    elif mistakes_only:
                         only = learning.active_mistake_ids(conn, student_id)
                         need(only, 409, "no_mistakes", "Faol xato savollaringiz yo'q.")
                     qids = _pick(conn, n, category_ids=category_ids, only_ids=only)
                     need(qids, 409, "not_enough_questions", "Tanlangan shartlar bo'yicha savol topilmadi.")
                     _rng.shuffle(qids)
-                    label = "mistakes" if mistakes_only else None
+                    label = "saved" if saved_only else "mistakes" if mistakes_only else None
             if deadline is None:
                 deadline = default_deadline(now, len(qids))
             if pass_score is None:

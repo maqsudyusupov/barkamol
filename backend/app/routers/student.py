@@ -16,11 +16,16 @@ class StartIn(BaseModel):
     category_ids: list[int] | None = None
     count: int | None = None
     mistakes_only: bool = False
+    saved_only: bool = False
     mode: str | None = Field(default=None, pattern="^(marathon|daily|simulator)$")
     ticket_id: int | None = None
     sign_id: int | None = None
     lesson_id: int | None = None
     feedback: str | None = Field(default=None, pattern="^(immediate|after_submit)$")
+
+
+class BookmarkIn(BaseModel):
+    note: str | None = Field(default=None, max_length=500)
 
 
 class AnswerIn(BaseModel):
@@ -178,6 +183,31 @@ def goals(user=Depends(student_only), conn=Depends(get_conn)):
 @router.put("/student/goals")
 def set_goals(body: GoalsIn, user=Depends(student_only), conn=Depends(get_conn)):
     return learning.set_goals(conn, user["id"], body.daily_target, body.weekly_target, body.reminder_enabled)
+
+
+@router.get("/student/readiness")
+def readiness(user=Depends(student_only), conn=Depends(get_conn)):
+    return learning.readiness(conn, user["id"])
+
+
+@router.get("/student/activity")
+def activity(weeks: int = Query(12, ge=4, le=26), user=Depends(student_only), conn=Depends(get_conn)):
+    return learning.activity_calendar(conn, user["id"], weeks)
+
+
+@router.get("/student/bookmarks")
+def bookmarks(user=Depends(student_only), conn=Depends(get_conn)):
+    return learning.list_bookmarks(conn, user["id"])
+
+
+@router.put("/student/bookmarks/{qid}")
+def bookmark_put(qid: int, body: BookmarkIn, user=Depends(student_only), conn=Depends(get_conn)):
+    return learning.save_bookmark(conn, user["id"], qid, body.note)
+
+
+@router.delete("/student/bookmarks/{qid}")
+def bookmark_del(qid: int, user=Depends(student_only), conn=Depends(get_conn)):
+    return learning.remove_bookmark(conn, user["id"], qid)
 
 
 @router.get("/student/signs")

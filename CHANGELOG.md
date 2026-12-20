@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.7.0] — 2026-12-21
+### Added
+- **Exam readiness score (0–100)** with a label (Boshlang'ich → Imtihonga tayyor): recent accuracy, topic coverage, latest exam/simulator results and mistakes backlog, plus up to three concrete tips. Shown on the dashboard and the analytics page (`GET /student/readiness`).
+- **Saved questions:** a ☆ Save button on every question, a new "Saqlanganlar" page with personal notes, and a "practice from saved" mode (`saved_only`). Endpoints: `GET /student/bookmarks`, `PUT|DELETE /student/bookmarks/{qid}`; new table `student_bookmarks`.
+- **Daily quests** (answer the daily target, work on 3 mistakes, finish a test with 80%+). Purely motivational — they do not award XP, so the scoring rules are unchanged.
+- **Activity calendar** (12-week heatmap, `GET /student/activity`) on the analytics page.
+- `docs/ROADMAP.md` with the gap analysis and the planned next steps.
+- 2 new test groups (bookmarks / saved practice, readiness / quests / calendar).
+
+## [2.6.1] — 2026-12-20
+### Changed
+- **Palette refinement:** lime is now reserved for primary actions (call-to-action buttons, logo, small progress accents). Active navigation, selected tabs/filters, links, icons and step badges use periwinkle (`--primary`, new `--grad-2`), which reads as more professional and keeps lime meaningful.
+- Brighter, layered aurora background (periwinkle + frozen-water glows, including a soft central glow) so the dark theme no longer looks flat black.
+- Landing "full page" screenshot now captures every section.
+
+## [2.6.0] — 2026-12-20
+### Changed
+- **New palette: black · lime · periwinkle · frozen water** (`css/tokens.css`). Near-black base, lime (`#c6f432`) as the primary accent with dark text on lime surfaces, periwinkle and icy-aqua glass glows and Fresnel edges. Light theme: frozen-water background, black text, periwinkle links, lime buttons.
+- Hero, landing panels, tiles, progress bars and the landing road illustration restyled to the palette; new `--on-grad` token guarantees readable text on lime.
+- README screenshots regenerated.
+
 ## [2.5.0] — 2026-12-20
 ### Changed
 - **New colour system** (`css/tokens.css`): deep ink-violet background instead of near-black graphite; indigo → violet → sky gradient accent; violet/blue iridescent glass edges; brighter aurora background. Light theme redone as pearl-lavender with lavender, peach, mint and pink pastels. Hard-coded steel-blue colours in the hero, landing panels, buttons and progress bars were replaced with tokens.
@@ -136,6 +157,8 @@ Older entries were condensed when the documentation was translated to English.
 ### Added
 - First working version: accounts, single active session, practice / exam, teacher and founder panels, finance, audit log.
 
+[2.6.1]: ../../compare/v2.6.0...v2.6.1
+[2.6.0]: ../../compare/v2.5.0...v2.6.0
 [2.5.0]: ../../compare/v2.4.0...v2.5.0
 [2.4.0]: ../../compare/v2.3.1...v2.4.0
 [2.3.1]: ../../compare/v2.3.0...v2.3.1

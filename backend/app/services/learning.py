@@ -159,10 +159,126 @@ def dashboard_extras(conn, student_id: int) -> dict:
         "WHERE l.status='published' AND NOT EXISTS (SELECT 1 FROM lesson_progress p WHERE p.lesson_id=l.id AND p.student_id=?) "
         "ORDER BY l.id LIMIT 1", (student_id, student_id)).fetchone()
     mk = conn.execute("SELECT COUNT(*) FROM student_mistakes WHERE student_id=? AND status='active'", (student_id,)).fetchone()[0]
+    q = quests(conn, student_id, goals, today_row, mk)
     return {"goals": goals, "today": {"answered": today_row["answered"], "target": goals["daily_target"]},
+            "readiness": readiness(conn, student_id, ts), "quests": q,
             "week": {**wk, "target": goals["weekly_target"]}, "streak": streak(conn, student_id),
             "mistakes_active": mk, "weak_topics": ts["weak"][:5],
             "continue_lesson": dict(nxt) if nxt else None}
+
+
+# ----------------------------------------------------------------- yangi: tayyorlik, vazifalar, kalendar, saqlanganlar
+
+def readiness(conn, student_id: int, ts: dict | None = None) -> dict:
+    """Imtihonga tayyorlik bahosi 0–100: so'nggi 14 kun aniqligi (40%), mavzular qamrovi (30%),
+    so'nggi imtihon/simulyator natijalari (20%), faol xatolar yuki (10%). XP'ga ta'sir qilmaydi."""
+    ts = ts or topic_stats(conn, student_id)
+    since = (date.fromisoformat(today()) - timedelta(days=13)).isoformat()
+    act = _activity(conn, student_id, since)
+    ans = sum(a for a, _ in act.values())
+    cor = sum(c for _, c in act.values())
+    acc = cor / ans if ans >= 10 else (cor / ans * ans / 10 if ans else 0)   # kam javob -> ishonch past
+    topics = ts["topics"]
+    total_topics = conn.execute("SELECT COUNT(*) FROM question_categories").fetchone()[0] or len(topics) or 1
+    covered = sum(1 for t in topics if t["answered"] >= 3 and t["accuracy"] >= 70)
+    cover = min(1.0, covered / total_topics)
+    rows = conn.execute("SELECT score,total FROM test_attempts WHERE student_id=? AND status='scored' AND total>0 AND "
+                        "(kind='exam' OR mode_label='simulator') ORDER BY submitted_at DESC LIMIT 3", (student_id,)).fetchall()
+    exams = sum(r["score"] / r["total"] for r in rows) / len(rows) if rows else None
+    mk = conn.execute("SELECT COUNT(*) FROM student_mistakes WHERE student_id=? AND status='active'", (student_id,)).fetchone()[0]
+    backlog = max(0.0, 1 - mk / 30) if (ans or rows) else 0.0   # faolsiz o'quvchi 0 dan boshlaydi
+    if exams is None:
+        score = round(100 * (acc * 0.5 + cover * 0.375 + backlog * 0.125))   # imtihon yo'q: og'irliklar qayta taqsimlanadi
+    else:
+        score = round(100 * (acc * 0.4 + cover * 0.3 + exams * 0.2 + backlog * 0.1))
+    score = max(0, min(100, score))
+    label = "Boshlang'ich" if score < 40 else "Rivojlanmoqda" if score < 65 else "Deyarli tayyor" if score < 85 else "Imtihonga tayyor"
+    tips = []
+    if ans < 30:
+        tips.append("So'nggi 2 haftada ko'proq savol yeching — baho aniqroq bo'ladi.")
+    if ts["weak"]:
+        tips.append(f"Eng zaif mavzu: {ts['weak'][0]['topic']} ({ts['weak'][0]['accuracy']}%).")
+    if mk >= 10:
+        tips.append(f"{mk} ta faol xato bor — «Xatolar ustida ishlash» rejimini sinang.")
+    if exams is None:
+        tips.append("Hali simulyator topshirmagansiz — imtihon sinovini sinab ko'ring.")
+    return {"score": score, "label": label, "accuracy_14d": round(acc * 100), "answered_14d": ans,
+            "topics_covered": covered, "topics_total": total_topics,
+            "exam_avg": None if exams is None else round(exams * 100), "mistakes_active": mk, "tips": tips[:3]}
+
+
+def quests(conn, student_id: int, goals: dict | None = None, today_row: dict | None = None, mistakes_active: int | None = None) -> list[dict]:
+    """Kunlik vazifalar (XP bermaydi — faqat motivatsiya)."""
+    goals = goals or get_goals(conn, student_id)
+    d = today()
+    if today_row is None:
+        a, c = _activity(conn, student_id, d).get(d, (0, 0))
+        today_row = {"answered": a}
+    mk_today = conn.execute(
+        "SELECT COUNT(*) FROM attempt_answers aa JOIN test_attempts ta ON ta.id=aa.attempt_id "
+        "WHERE ta.student_id=? AND ta.mode_label='mistakes' AND date(aa.answered_at)=?", (student_id, d)).fetchone()[0]
+    best = conn.execute(
+        "SELECT MAX(100.0*score/total) FROM test_attempts WHERE student_id=? AND status='scored' AND total>=5 AND date(submitted_at)=?",
+        (student_id, d)).fetchone()[0] or 0
+    mk_target = 3 if (mistakes_active if mistakes_active is not None else 1) > 0 or mk_today else 0
+    out = [{"key": "daily", "title": f"Bugun {goals['daily_target']} ta savolga javob bering",
+            "progress": min(today_row["answered"], goals["daily_target"]), "target": goals["daily_target"]},
+           {"key": "accuracy", "title": "Bitta testni 80% dan yuqori natija bilan tugating",
+            "progress": 1 if best >= 80 else 0, "target": 1}]
+    if mk_target:
+        out.insert(1, {"key": "mistakes", "title": "3 ta xato savol ustida ishlang",
+                       "progress": min(mk_today, 3), "target": 3})
+    for x in out:
+        x["done"] = x["progress"] >= x["target"]
+    return out
+
+
+def activity_calendar(conn, student_id: int, weeks: int = 12) -> dict:
+    """GitHub uslubidagi kalendar: oxirgi N hafta, dushanbadan boshlab; daraja 0–4."""
+    t = date.fromisoformat(today())
+    start = t - timedelta(days=t.weekday() + 7 * (weeks - 1))
+    act = _activity(conn, student_id, start.isoformat())
+    days = []
+    for i in range((t - start).days + 1):
+        d = start + timedelta(days=i)
+        a, c = act.get(d.isoformat(), (0, 0))
+        lvl = 0 if a == 0 else 1 if a < 10 else 2 if a < 20 else 3 if a < 40 else 4
+        days.append({"date": d.isoformat(), "answered": a, "correct": c, "level": lvl})
+    return {"weeks": weeks, "start": start.isoformat(), "days": days, "active_days": sum(1 for x in days if x["answered"]),
+            "total_answered": sum(x["answered"] for x in days)}
+
+
+def bookmarked_ids(conn, student_id: int) -> list[int]:
+    return [r[0] for r in conn.execute(
+        "SELECT b.question_id FROM student_bookmarks b JOIN questions q ON q.id=b.question_id "
+        "WHERE b.student_id=? AND q.status='published'", (student_id,))]
+
+
+def list_bookmarks(conn, student_id: int) -> dict:
+    items = []
+    for r in conn.execute(
+            "SELECT b.question_id,b.note,b.created_at,q.content,COALESCE(c.name,'Toifasiz') AS topic FROM student_bookmarks b "
+            "JOIN questions q ON q.id=b.question_id LEFT JOIN question_categories c ON c.id=q.category_id "
+            "WHERE b.student_id=? AND q.status='published' ORDER BY b.created_at DESC", (student_id,)):
+        items.append({"question_id": r["question_id"], "text": json.loads(r["content"])["text"], "topic": r["topic"],
+                      "note": r["note"], "created_at": r["created_at"]})
+    return {"items": items, "total": len(items)}
+
+
+def save_bookmark(conn, student_id: int, qid: int, note: str | None = None) -> dict:
+    q = conn.execute("SELECT id FROM questions WHERE id=? AND status='published'", (qid,)).fetchone()
+    need(q, 404, "not_found", "Savol topilmadi.")
+    note = (note or "").strip() or None
+    with tx(conn):
+        conn.execute("INSERT INTO student_bookmarks(student_id,question_id,note,created_at) VALUES (?,?,?,?) "
+                     "ON CONFLICT(student_id,question_id) DO UPDATE SET note=excluded.note", (student_id, qid, note, utcnow()))
+    return {"question_id": qid, "saved": True, "note": note}
+
+
+def remove_bookmark(conn, student_id: int, qid: int) -> dict:
+    with tx(conn):
+        conn.execute("DELETE FROM student_bookmarks WHERE student_id=? AND question_id=?", (student_id, qid))
+    return {"question_id": qid, "saved": False}
 
 
 # ----------------------------------------------------------------- biletlar (REF-01)

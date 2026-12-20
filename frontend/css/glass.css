@@ -259,10 +259,10 @@ html.lite .tab.active { background: var(--surface-solid); }
 .bar > span, .bar span { background: linear-gradient(90deg, var(--sky), var(--primary) 55%, var(--pink)); }
 .chip.on { background: var(--grad); }
 
-/* o'quvchi hero: chuqur indigo shisha, binafsha + moviy nur */
-.hero { background: radial-gradient(90% 120% at 100% 0, rgba(104, 208, 255, .34), transparent 58%), radial-gradient(80% 100% at 0 100%, rgba(236, 120, 200, .26), transparent 60%), linear-gradient(155deg, #5a47e6, #2a1c86 62%, #1a1250);
-  border: 1px solid rgba(255, 255, 255, .2); box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .34); }
-.hero-bar > span { background: linear-gradient(90deg, #ffe7a6, #ffb98a); }
+/* o'quvchi hero: qora shisha, periwinkle + muzlagan suv nuri, lime progress */
+.hero { background: radial-gradient(90% 120% at 100% 0, rgba(146, 159, 255, .42), transparent 58%), radial-gradient(70% 100% at 0 100%, rgba(169, 232, 246, .20), transparent 60%), linear-gradient(155deg, #1b1f36, #07080d 72%);
+  border: 1px solid rgba(255, 255, 255, .15); box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .26); color: #f3f5fa; }
+.hero-bar > span { background: linear-gradient(90deg, #e8ff7a, #b8ee2a); }
 
 /* tipografiya va bo'shliq */
 body { letter-spacing: -.011em; line-height: 1.5; }
@@ -336,4 +336,67 @@ td, table { font-size: 14.5px; } th { font-size: 12px; }
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary-2) 55%, #fff), color-mix(in srgb, var(--sky) 70%, #fff), transparent); opacity: .55; }
 .card, .stat { position: relative; }
 html.lite .card::before, html.lite .stat::before { display: none; }
-::selection { background: color-mix(in srgb, var(--primary) 35%, transparent); }
+
+
+
+/* ============ v5 — qora · lime · periwinkle · muzlagan suv: lime ustida qora matn, yangi pastel kartalar ============ */
+.brand-mark, .drawer-nav a.active .nav-ic, .tabbar a.active .nav-ic, .chip.on, .btn:not(.ghost):not(.danger):not(.ok) { color: var(--on-grad); }
+.brand-mark .ic, .tabbar a.active .nav-ic .ic { color: var(--on-grad); }
+.btn { border-color: rgba(255, 255, 255, .35); text-shadow: none; }
+.btn:not(.ghost):not(.danger):not(.ok) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(60, 90, 0, .25), 0 10px 20px -10px var(--btn-glow); }
+.tab.active .ic { color: var(--primary); }
+:root[data-theme="light"] .tab.active { color: var(--text); }
+.bar > span, .bar span { background: linear-gradient(90deg, var(--sky), var(--purple) 60%, #c6f432); }
+:root[data-theme="light"] .bar > span, :root[data-theme="light"] .bar span { background: linear-gradient(90deg, var(--sky), var(--purple) 60%, #a9d61b); }
+.opt.sel .mark { color: var(--primary-text); }
+.badge.ok, .stat.ok .stat-v { color: var(--ok); }
+/* lime nuqta va faol belgilar */
+.pdot { background: #c6f432; box-shadow: 0 0 0 3px rgba(198, 244, 50, .2); }
+/* bosh sahifa tez havolalari: muzlagan suv / periwinkle / lime pastel shisha */
+.t1 { --tc: var(--sky); } .t2 { --tc: var(--purple); } .t3 { --tc: var(--mint); } .t4 { --tc: var(--pink); } .t5 { --tc: var(--mint); } .t6 { --tc: var(--sky); }
+
+/* yengil/past daraja: oddiy qora yuza */
+html.lite .brand-mark, html.lite .btn:not(.ghost) { background: var(--grad); }
+
+
+/* ============ v6 — lime faqat asosiy harakatlarda (CTA tugma, logotip); holat va havolalar — periwinkle ============ */
+.drawer-nav a.active .nav-ic, .tabbar a.active .nav-ic, .chip.on, .seg .btn.on { background: var(--grad-2); color: var(--on-grad2); border-color: transparent; }
+.drawer-nav a.active .nav-ic .ic, .tabbar a.active .nav-ic .ic { color: var(--on-grad2); }
+.drawer-nav a.active .nav-ic, .tabbar a.active .nav-ic { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 5px 14px -5px color-mix(in srgb, var(--primary) 70%, transparent); }
+.drawer-nav a.active { background: linear-gradient(90deg, var(--primary-soft), transparent 85%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 28%, transparent); }
+.cat .letter, .steps .dot { background: var(--grad-2); color: var(--on-grad2); }
+.chip.on { color: var(--on-grad2); }
+/* sahifa foni: markazda ham yorug'lik, "o'lik" qora joy qolmasin */
+body::before { background:
+    radial-gradient(60vmax 48vmax at 6% -8%, var(--mesh-a), transparent 64%),
+    radial-gradient(52vmax 44vmax at 106% 2%, var(--mesh-b), transparent 64%),
+    radial-gradient(62vmax 50vmax at 80% 108%, var(--mesh-c), transparent 64%),
+    radial-gradient(46vmax 40vmax at -8% 96%, var(--mesh-d), transparent 64%),
+    radial-gradient(70vmax 34vmax at 50% 52%, color-mix(in srgb, var(--mesh-a) 28%, transparent), transparent 70%); }
+:root[data-theme="light"] .hero { color: #f3f5fa; }
+
+/* ===== v7 (2.7.0): tayyorlik bahosi, kunlik vazifalar, faollik kalendari, saqlash tugmasi ===== */
+.ready-top { display: flex; gap: 16px; align-items: center; margin-bottom: 10px; }
+.ready-num { display: flex; align-items: baseline; gap: 2px; min-width: 84px; }
+.ready-num b { font-size: 2.6rem; line-height: 1; letter-spacing: -.03em; color: var(--primary); }
+.ready-num span { color: var(--muted); font-size: .9rem; }
+.ready-num.ok b { color: var(--ok, #6ee7a8); }
+.ready-num.warn b { color: var(--warn, #f5c46b); }
+.ready-num.bad b { color: var(--bad, #ff8a8a); }
+.ready-tips { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: .9rem; }
+.ready-tips li + li { margin-top: 4px; }
+.quests { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.quest { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; }
+.quest .q-ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .85rem;
+  background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
+.quest.done .q-ic { background: var(--grad); color: var(--on-grad); font-weight: 700; }
+.quest.done .q-body > div:first-child { text-decoration: line-through; opacity: .7; }
+.heat { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 8px; }
+.heat-col { display: grid; grid-template-rows: repeat(7, 14px); gap: 4px; }
+.heat-cell { width: 14px; height: 14px; border-radius: 4px; display: inline-block; background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.heat-cell.l1 { background: color-mix(in srgb, var(--primary) 28%, transparent); }
+.heat-cell.l2 { background: color-mix(in srgb, var(--primary) 50%, transparent); }
+.heat-cell.l3 { background: color-mix(in srgb, var(--primary) 74%, transparent); }
+.heat-cell.l4 { background: var(--grad); }
+.heat-legend { display: inline-flex; align-items: center; gap: 3px; }
+.btn.ghost.on { border-color: var(--primary); color: var(--primary); }
