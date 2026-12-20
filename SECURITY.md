@@ -1,37 +1,63 @@
-# Xavfsizlik (OWASP ASVS / Top 10 bo'yicha)
+# Security Policy
 
-Asosiy tamoyil: **tezlik birinchi**. Barcha himoya RAMda, indeksli bitta so'rov yoki bir necha mikrosekundli tekshiruv bilan ishlaydi; og'ir middleware yo'q.
+Design principle: **speed first**. Every protection runs in RAM or as a single indexed query; there is no heavy middleware. The target is a cheap VPS serving students on low-end Android phones and slow networks.
 
-## Qatlamlar
-| Xavf | Himoya | Joyi |
+## Supported versions
+
+Only the latest release receives security fixes.
+
+| Version | Supported |
+|---|---|
+| 2.3.x | ✅ |
+| < 2.3 | ❌ |
+
+## Reporting a vulnerability
+
+**Please do not open a public issue for security problems.**
+
+Use GitHub's private reporting: **Security → Advisories → "Report a vulnerability"** on this repository
+(enable it under *Settings → Code security → Private vulnerability reporting*).
+Include affected version, reproduction steps and impact. You will get an acknowledgement as soon as possible; please allow reasonable time for a fix before public disclosure.
+
+## Protection layers (OWASP Top 10 / ASVS)
+
+| Threat | Mitigation | Where |
 |---|---|---|
-| SQL injection | Faqat parametrli so'rovlar; dinamik qismlar (jadval/ustun) ichki oq ro'yxatdan | `services/*` |
-| XSS | Server tozalovchisi (teg/atribut oq ro'yxati, `style`/`on*` yo'q) + qat'iy CSP (`script-src 'self'`, inline yo'q) + klient `h()` xavfli `javascript:`/`data:` havolalarni qo'ymaydi | `services/richtext.py`, `guard.py`, `js/core.js` |
-| CSRF | Sessiyaga bog'liq token (doimiy vaqtda solishtiriladi) + `SameSite=Lax` + Origin tekshiruvi | `deps.py`, `guard.py` |
+| SQL injection | Parameterized queries only; dynamic identifiers come from internal allow-lists | `services/*` |
+| XSS | Server-side sanitizer (tag/attribute allow-list, no `style`/`on*`), strict CSP (`script-src 'self'`, no inline), client `h()` helper refuses `javascript:` / `data:` URLs | `services/richtext.py`, `guard.py`, `js/core.js` |
+| CSRF | Session-bound token (constant-time compare) + `SameSite=Lax` + `Origin` check on writes | `deps.py`, `guard.py` |
 | Clickjacking | `X-Frame-Options: DENY`, `frame-ancestors 'none'` | `guard.py` |
-| Brute-force | Uch qatlam: login+IP (5), login jami (20), IP jami (100) / 15 daqiqa; begona IP boshqani bloklay olmaydi; xato javoblari bir xil, vaqt tenglashtirilgan | `services/auth.py` |
-| Parol | Argon2id (m=19 MiB, t=2, p=1, OWASP), bir vaqtda 3 ta hisoblash chegarasi, eski hash kirishda yangilanadi | `security.py` |
-| Sessiya | 256-bit token, bazada faqat SHA-256; HttpOnly, SameSite, HTTPS'da avtomatik `Secure`; bitta faol sessiya; idle/absolyut muddat; majburiy chiqarish | `services/auth.py` |
-| Rate limit | Ilova: sessiya bo'yicha 600/daq (yozish 240), login 20, yuklash 30, IP bo'yicha 3000. Nginx: 40 r/s, login 30 r/daq | `guard.py`, `deploy/nginx.conf` |
-| DoS (hajm) | JSON 1 MB, yuklash 50 MB (turga qarab 5–50), nginx timeout'lari (slowloris), `limit_conn` | `guard.py`, nginx |
-| Fayl yuklash | Faqat Boshqaruvchi/Ustoz; tur fayl **mazmunidan** (magic bytes); SVG/HTML yo'q; kengaytma/MIME oq ro'yxati; tur bo'yicha hajm; nom sha256; veb-ildizdan tashqarida; oqim bilan (RAMga to'liq o'qilmaydi); yuklab berishda `nosniff` + sandbox CSP | `routers/media.py`, `services/media.py` |
-| Path traversal | Diskdagi yo'l faqat bazadagi hash nomidan; foydalanuvchi nomi faqat ko'rsatish uchun va tozalanadi | `services/media.py` |
-| Avtorizatsiya / IDOR | Har endpointda rol (`require_role`), servislar `actor_id` bilan egalikni tekshiradi (o'quvchi — o'zinikini, ustoz — o'z guruhini) | `deps.py`, `services/*` |
-| SSRF / RCE / deserializatsiya | Ilova tashqi URL'ga so'rov yubormaydi; `eval/exec/pickle/subprocess/yaml.load` ishlatilmaydi | audit |
-| Ma'lumot oshkorligi | Umumiy xato matni (stack/SQL ko'rsatilmaydi), API hujjati standart yopiq, `Server` sarlavhasi yo'q, parol/token loglanmaydi | `main.py`, `guard.py` |
-| Konfiguratsiya | `/etc/barkamol.env` 640, ma'lumot papkasi 700/600, `UMask=0077`, systemd sandbox (`NoNewPrivileges`, `CapabilityBoundingSet=` bo'sh va h.k.) | `deploy/` |
-| Tozalash | Eski login urinishlari (1 kun) va tugagan sessiyalar (7 kun) soatiga bir marta o'chiriladi | `services/maintenance.py` |
+| Brute force | 3 layers per 15 min: login+IP (5), login total (20), IP total (100). A stranger cannot lock a student out; identical error responses, timing equalized | `services/auth.py` |
+| Passwords | Argon2id (m=19 MiB, t=2, p=1 — OWASP), max 3 concurrent hashes, transparent rehash on login | `security.py` |
+| Sessions | 256-bit random token, only its SHA-256 stored; HttpOnly, SameSite, automatic `Secure` on HTTPS; single active session; idle + absolute timeouts; forced logout | `services/auth.py` |
+| Rate limiting | App: per session 600/min (writes 240), login 20, upload 30, wide per-IP bucket. nginx: 40 r/s, login 30 r/min | `guard.py`, `deploy/nginx.conf` |
+| Resource exhaustion | JSON ≤ 1 MB, uploads ≤ 5–50 MB by type, slowloris timeouts, `limit_conn` | `guard.py`, nginx |
+| File uploads | Staff only; type from **magic bytes**; SVG/HTML rejected; extension/MIME allow-list; per-type size cap; sha256 file names; stored outside web root; streamed (never fully in RAM); served with `nosniff` + sandbox CSP | `routers/media.py`, `services/media.py` |
+| Path traversal | Disk path derived only from the stored hash; user filename is display-only and sanitized | `services/media.py` |
+| Authorization / IDOR | `require_role` on every endpoint; services verify ownership via `actor_id` (students own data, teachers own groups) | `deps.py`, `services/*` |
+| SSRF / RCE / deserialization | The app makes no outbound requests; no `eval`, `exec`, `pickle`, `subprocess`, `yaml.load` | audit |
+| Information leakage | Generic 500 message, `/docs` disabled by default, no `Server` header, no secrets in logs | `main.py`, `guard.py` |
+| Configuration | `/etc/barkamol.env` mode 640, data dir 700/600, `UMask=0077`, systemd sandbox (`NoNewPrivileges`, empty `CapabilityBoundingSet`, `Protect*`, `Restrict*`) | `deploy/` |
+| Data hygiene | Old login attempts (1 day) and expired sessions (7 days) pruned hourly | `services/maintenance.py` |
 
-## Sozlash (ixtiyoriy, `/etc/barkamol.env`)
-`BAM_RATE_API`, `BAM_RATE_WRITE`, `BAM_RATE_LOGIN`, `BAM_RATE_UPLOAD`, `BAM_MAX_FAILED_LOGINS`, `BAM_MAX_JSON_BYTES`. Standart qiymatlar sinf/maktab Wi-Fi (bitta IP ortida ko'p o'quvchi) uchun yetarlicha keng.
+## Hardening options
 
-## Muntazam tekshiruv
-- Bog'liqliklar: serverda oyiga bir marta `/opt/barkamol/venv/bin/pip install pip-audit && /opt/barkamol/venv/bin/pip-audit -r /opt/barkamol/current/requirements.txt`.
-- Tizim: `sudo apt update && sudo apt upgrade` (OpenSSL, nginx), `certbot renew --dry-run`.
-- HTTPS yoqilganini tekshirish: `curl -sI https://DOMEN/app | grep -i strict-transport`.
-- Zaxira: `deploy/backup.sh` (kunlik) va vaqti-vaqti bilan tiklab ko'rish.
+Optional variables in `/etc/barkamol.env`: `BAM_RATE_API`, `BAM_RATE_WRITE`, `BAM_RATE_LOGIN`, `BAM_RATE_UPLOAD`, `BAM_MAX_FAILED_LOGINS`, `BAM_MAX_JSON_BYTES`.
+Defaults are deliberately generous for a classroom or school Wi-Fi where many students share one IP.
 
-## Ma'lum cheklovlar (ongli qarorlar)
-- Rasmlar qayta kodlanmaydi (Pillow qo'shilmagan: qo'shimcha bog'liqlik va CPU). Fayllar mazmun bo'yicha tekshiriladi, faqat ishonchli rollar yuklaydi; xohlansa keyin qo'shiladi.
-- JWT ishlatilmaydi (server tomonidagi sessiya — bekor qilish oson, imzo kaliti kerak emas).
-- Ma'lumotlar bazasi SQLite (PostgreSQL ishlatilmaydi).
+## Operator checklist
+
+- Dependencies (monthly): `/opt/barkamol/venv/bin/pip install pip-audit && /opt/barkamol/venv/bin/pip-audit -r /opt/barkamol/current/requirements.txt`
+- OS: `sudo apt update && sudo apt upgrade` (OpenSSL, nginx); `certbot renew --dry-run`
+- HSTS: `curl -sI https://YOUR_DOMAIN/app | grep -i strict-transport`
+- Backups: daily via `deploy/backup.sh`; **test a restore** occasionally
+- Use HTTPS in production; never expose `/docs` (`BAM_DOCS=0`)
+- Never load demo data in production; use strong staff passwords (≥ 12 characters)
+
+## Known limitations (deliberate)
+
+- Uploaded images are not re-encoded (no Pillow: extra dependency and CPU). Content is verified by magic bytes and only trusted roles can upload.
+- No JWT: server-side sessions are easy to revoke and need no signing key.
+- SQLite instead of PostgreSQL: single-node by design; run **one** uvicorn worker.
+- The in-RAM rate limiter is per process (fine for a single worker).
+- The Argon2 rehash path, nginx and systemd units are not covered by unit tests; verify on a staging server after changes.

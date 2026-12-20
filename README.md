@@ -1,337 +1,225 @@
-# Barkamol Avto Maktab
+<div align="center">
 
-**A complete theory-learning and driving-school management platform**
+# 🚗 Barkamol Avto Maktab
 
-FastAPI · SQLite · Vanilla JavaScript · HTML & CSS
+**A modern, fast, self-hosted theory-learning platform for driving schools.**
+Practice tests, exam simulation, group management, finance and a multiplayer quiz — in a single lightweight FastAPI app.
 
-![Version](https://img.shields.io/badge/version-2.3.0-blue)
-![Python](https://img.shields.io/badge/python-3.11+-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
+![Version](https://img.shields.io/badge/version-2.3.1-6e8efb?style=flat-square)
+![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![Frontend](https://img.shields.io/badge/frontend-vanilla%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![Tests](https://img.shields.io/badge/tests-215%20passing-2ea44f?style=flat-square)
+![UI language](https://img.shields.io/badge/UI-Uzbek%20🇺🇿-1eb53a?style=flat-square)
 
-## Overview
+[Features](#-features) · [Quick start](#-quick-start) · [Deployment](#-deployment) · [Configuration](#-configuration) · [Security](#-security) · [Changelog](CHANGELOG.md)
 
-Barkamol Avto Maktab is a self-hosted learning platform for a driving school. It combines practice and examination tools for students, lesson and result management for teachers, and finance, organization, and reporting tools for founders and administrators.
+</div>
 
-The interface is responsive, available in Uzbek, and includes light and dark themes.
+> [!NOTE]
+> The user interface is in **Uzbek**. Code, documentation and commit history are in English.
+> The repository ships **no official question bank** and no license file yet — see [Before you go live](#-before-you-go-live).
 
-## Highlights
+<!--
+  Add screenshots here, e.g.:
+  <p align="center"><img src="docs/screenshots/dashboard-dark.png" width="820" alt="Student dashboard (dark)"></p>
+-->
 
-### Learning
+---
 
-- Timed and untimed exams
-- Practice mode with instant answers and explanations
-- Marathons and daily learning goals
-- Topic-based weakness analysis
-- Exam tickets and a searchable question bank
-- Mistake tracking with mastery progression
-- Study streaks, weekly goals, and XP-based rankings
-- Lesson tests and road-sign training
+## ✨ Features
 
-### Battles
+### For students
+- **Practice mode** with instant answers and explanations, and **exam mode** with a timer, results revealed only after submission, and resume-after-refresh.
+- **Tickets**, **marathons** (20–200 questions), **daily study**, a **mistakes list** (a mistake is "mastered" after 3 correct answers in a row), topic analytics, goals, weekly progress and streaks.
+- **Road-sign library** with groups, meanings and similar-sign hints; **lesson mini-tests**.
+- **XP ranking** (group / branch / global, weekly and all-time), **14 medals** with 8+ levels, **friends** and profiles, optional Telegram-style **online / last-seen** status.
+- **Battle** — a Kahoot-style multiplayer quiz (Accuracy or Kahoot-style scoring), with hidden results until everyone finishes and automatic handling of inactive players.
+- Attendance, payments and debt overview, messages and notifications.
 
-- Create live multiplayer quizzes
-- Accuracy and Kahoot-style game modes
-- 5–40 questions per battle
-- Automatic handling of inactive participants
-- Battle history and results
+### For teachers
+- Own groups only: results, hardest questions, attendance, time spent on tests.
+- Create questions, tests, lessons (Notion-style **block editor**) and materials; assign them to groups.
+- **Assignment center** — bulk assign / revoke many lessons, materials and tests to many groups at once.
+- Practice together with students ("Solve tests" — not saved, never affects ranking).
 
-### People and Organization
+### For the founder / owner
+- Dashboard, users, branches / courses / groups / enrollments, course pricing.
+- **Finance:** contracts, payments (append-only, refunds recorded as entries), debtors CSV, expenses, reports, printable receipts. Integer UZS only.
+- Content approval queue, exam profiles, announcements, popups, help page, audit log.
+- **Usage statistics:** who is online, daily / weekly / monthly activity, devices, hourly charts.
 
-- Role-based accounts: Developer, Founder, Teacher, and Student
-- Branches, courses, groups, enrollments, and contracts
-- One active session per account
-- Student profiles, friends, achievements, and medals
-- Attendance and detailed student activity reports
+### For the developer (super-admin)
+- Manages every account type (including founders), trash purge, medal thresholds, help content.
 
-### Founder and Finance
+### Platform
+- **Roles:** Developer › Founder › Teacher › Student — enforced on every endpoint.
+- **One account = one active session.**
+- **Media:** JPG/PNG/WebP (5 MB), GIF (10 MB), MP4/WebM (50 MB), PDF (20 MB). Type is detected from file **content**; SVG/HTML are rejected; deduplicated by hash.
+- **Trash bin** for everything deletable, with role-based restore.
+- A 2026 question bank import (139 tickets, 1351 questions) from a bundled text source (`backend/data_src/`).
 
-- User and organization management
-- Contract and payment tracking
-- Debt and repayment reporting
-- CSV exports
-- Expense records and financial summaries
-- Teacher content approval
-- Audit and system logs
+## 🎨 Design & performance
 
-### Media and Content
+- **Apple "Liquid Glass"** look: graphite / ice / silver palette, thin Fresnel edges, SVG refraction on high-end Chromium, **dark theme first**.
+- **Adaptive quality** (`frontend/js/quality.js`): picks `q-high` / `q-mid` / `q-low` from device memory, CPU cores, network, reduced-motion and measured frame time. Low tier disables blur, shadows and animations — the UI stays clean on cheap Android phones and slow connections.
+- **Mobile-first:** bottom tab bar with a "More" sheet, large tap targets, no hamburger menu.
+- [Phosphor](https://phosphoricons.com) vector icons, system fonts only (no external requests), CSP-safe styling.
+- Backend: pooled SQLite connections (WAL, mmap), server-side page cache, hot-path single-query aggregations, nginx serves static assets with 1-year versioned caching, gzip.
 
-- Images, GIFs, video, PDF, and rich lesson content
-- Content attachments for questions, lessons, materials, announcements, and messages
-- Deduplicated local file storage
-- Content versioning and trash/restore workflows
-- Bulk assignment and course-group attachments
+## 🧰 Tech stack
 
-### Security
+| Layer | Choice |
+|---|---|
+| Backend | Python 3.11+, FastAPI, Uvicorn (single worker), pure-ASGI security layer |
+| Database | SQLite in WAL mode (no external DB needed) |
+| Auth | Server-side sessions (HttpOnly cookie), Argon2id, CSRF token |
+| Frontend | Vanilla JS, HTML, CSS — no build step, no framework |
+| Deploy | Ubuntu / Debian, systemd, nginx, Let's Encrypt |
+| Tests | pytest (215 passing) |
 
-- HttpOnly session cookies
-- CSRF protection
-- Login attempt limits and account lockouts
-- Server-side role checks
-- Strict content-security headers
-- Local SQLite data storage
-- Audit logging
-- Optional API documentation disabled by default
+## 🚀 Quick start
 
-## Technology
+### Windows (two double-clicks)
 
-| Area | Technology |
-| --- | --- |
-| Backend | Python, FastAPI |
-| Database | SQLite with WAL mode |
-| Frontend | HTML, CSS, Vanilla JavaScript |
-| Authentication | Secure cookies and Argon2 password hashing |
-| Deployment | systemd, Nginx, and optional HTTPS |
-| Platform | Windows, Linux, and macOS |
+1. Install **Python 3.11+** (tick *Add python.exe to PATH*).
+2. Double-click `setup.bat` — installs dependencies, asks for a Developer username/password (≥ 12 characters), optionally loads demo data (answer `h`).
+3. Double-click `run.bat` → open <http://127.0.0.1:8000>.
 
-## Quick Start on Windows
-
-### Requirements
-
-- Python 3.11 or newer
-- Microsoft Edge or Google Chrome
-- Visual Studio Code with the Python extension is recommended
-
-### Automated setup
-
-1. Extract the project archive.
-2. Run `setup.bat`.
-3. Enter a Developer username and password.
-4. Optionally enter a Founder account.
-5. Run `run.bat`.
-6. Open <http://127.0.0.1:8000>.
-
-`setup.bat` creates the Python virtual environment, installs dependencies, initializes the database, creates the administrator account, imports the 2026 ticket set, and optionally adds demo data.
-
-Stop the server with `Ctrl+C` in the terminal window.
-
-### Demo accounts
-
-Demo accounts are created only when demo data is explicitly installed.
-
-| Role | Username | Password |
-| --- | --- | --- |
-| Developer / Founder | Account created during setup | Account created during setup |
-| Teacher | `ustoz1`, `ustoz2` | `Demo12345` |
-| Student | `ali`, `vali`, `sami` | `Demo12345` |
-
-Do not install demo data on a production system.
-
-## Manual Setup
-
-```powershell
-cd backend
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r ..\requirements.txt
-
-$env:BAM_DEVELOPER_USERNAME = "dev"
-$env:BAM_DEVELOPER_PASSWORD = "StrongPassword-2026"
-$env:BAM_FOUNDER_USERNAME = "founder"
-$env:BAM_FOUNDER_PASSWORD = "StrongFounderPassword-2026"
-
-python -m app.seed
-python -m app.demo
-uvicorn app.main:app --reload --port 8000
-```
-
-On macOS or Linux:
+### Linux / macOS / manual
 
 ```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
+git clone https://github.com/<your-username>/barkamol.git
+cd barkamol/backend
+
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r ../requirements.txt
 
-export BAM_DEVELOPER_USERNAME="dev"
-export BAM_DEVELOPER_PASSWORD="StrongPassword-2026"
-
-python -m app.seed
-python -m app.demo
-uvicorn app.main:app --reload --port 8000
+export BAM_DEVELOPER_USERNAME=dev
+export BAM_DEVELOPER_PASSWORD='a-strong-passphrase-2026'
+python -m app.seed            # create DB + developer account
+python -m app.demo            # optional demo data
+uvicorn app.main:app --reload
 ```
 
-Open:
+Open <http://127.0.0.1:8000> (landing page) or <http://127.0.0.1:8000/app> (sign in).
 
-- Landing page: <http://127.0.0.1:8000/>
-- Application and login: <http://127.0.0.1:8000/app>
-- Health endpoint: <http://127.0.0.1:8000/api/v1/health>
+Windows PowerShell equivalents: `python -m venv .venv`, `.venv\Scripts\Activate.ps1`, `$env:BAM_DEVELOPER_USERNAME = "dev"`.
+A VS Code debug profile is included (`.vscode/launch.json` → **Barkamol: FastAPI**).
 
-If PowerShell blocks virtual-environment activation:
+### Demo accounts (only if demo data was loaded)
 
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
+| Role | Username | Password |
+|---|---|---|
+| Teacher | `ustoz1`, `ustoz2` | `Demo12345` |
+| Student | `ali`, `vali`, `sami` | `Demo12345` |
+| Developer / Founder | the one you created | the one you chose |
 
-## Visual Studio Code
+> Never load demo data in production.
 
-1. Open the project folder in VS Code.
-2. Open **Terminal → New Terminal**.
-3. Activate `backend\.venv`.
-4. Select the interpreter with **Python: Select Interpreter**.
-5. Press `Ctrl+Shift+D`, choose **Barkamol: FastAPI**, and press `F5`.
+### First walkthrough
 
-Initialize the database with `python -m app.seed` before first launch.
+1. Sign in as Developer → **Users → + Founder**. Sign in as Founder → create a branch, course and group; set course pricing.
+2. **Users → + Student** → enroll in a course (a contract is created automatically) → record a payment under **Finance**.
+3. **Questions** (or JSON import) → **Tests** → publish → assign to a group.
+4. Sign in as the student in a separate browser window and try practice, an exam and a Battle.
 
-## Command-Line Tools
+## 🛠 CLI tools
 
-Run these commands from `backend` with the virtual environment active:
-
-```powershell
-# Account management
-python -m app.manage create-student --username ali --password Password1234 --first-name Ali --last-name Valiev --birth-date 2005-03-21 --course-start-date 2026-11-01
-python -m app.manage create-teacher --username teacher1 --password Password1234 --first-name Bobur --last-name Karimov --birth-date 1990-05-10
-python -m app.manage list-users --role student
-python -m app.manage reset-password --username ali --password NewPassword1234
-python -m app.manage force-logout --username ali
-
-# Maintenance
-python -m app.manage check
-python -m app.manage media-gc
-python -m app.manage media-gc --apply
-
-# Tests
-python -m pytest
-```
-
-Dates use the `YYYY-MM-DD` format.
-
-## Data Storage
-
-All mutable application data is stored outside the source directories:
-
-```text
-data/
-├── db/
-│   └── barkamol.db
-├── media/
-└── backups/
-```
-
-This layout keeps database, uploads, and backups separate from application code. Existing `backend/data` installations are migrated automatically on first launch.
-
-## Configuration
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `BAM_DATA_DIR` | `<project>/data` | Root directory for database, media, and backups |
-| `BAM_DB_PATH` | `<data>/db/barkamol.db` | SQLite database path |
-| `BAM_MEDIA_DIR` | `<data>/media` | Uploaded media directory |
-| `BAM_SESSION_TTL_MIN` | `720` | Maximum session lifetime |
-| `BAM_SESSION_IDLE_MIN` | `120` | Idle session timeout |
-| `BAM_MAX_FAILED_LOGINS` | `5` | Failed login threshold |
-| `BAM_LOCKOUT_WINDOW_MIN` | `15` | Login lockout duration |
-| `BAM_MIN_PASSWORD_LEN` | `8` | Minimum password length |
-| `BAM_COOKIE_SECURE` | `0` | Set to `1` behind HTTPS |
-| `BAM_DOCS` | `0` | Set to `1` to enable API documentation |
-| `BAM_MAX_JSON_BYTES` | `1048576` | Maximum JSON request size |
-
-## Production Deployment
-
-Complete Ubuntu deployment instructions are available in [DEPLOY.md](DEPLOY.md).
-
-The deployment scripts install Python, create a virtual environment and system service, configure Nginx, set up HTTPS support, and create scheduled backups.
-
-### First installation
+Run from `backend/` with the virtualenv active:
 
 ```bash
-scp barkamol.zip root@SERVER_IP:/root/
-ssh root@SERVER_IP
-unzip -q barkamol.zip
+python -m app.manage create-student  --username ali --password '…' --first-name Ali --last-name Valiyev --birth-date 2005-03-21 --course-start-date 2026-11-01
+python -m app.manage create-teacher  --username ustoz1 --password '…' --first-name Bobur --last-name Karimov --birth-date 1990-05-10
+python -m app.manage list-users [--role student]
+python -m app.manage reset-password  --username ali --password '…'
+python -m app.manage force-logout    --username ali
+python -m app.manage check               # pre-flight check (OK / WARNING / ERROR)
+python -m app.manage media-gc [--apply]  # find / delete unused uploads
+python -m app.bank_import                # load the bundled 2026 question bank
+python -m pytest                         # run the test suite
+```
+
+Load test: `python scripts/loadtest.py --users 50 --password …` (goal: p95 < 1 s, 0 errors).
+
+## ☁️ Deployment
+
+One command on a fresh Ubuntu 22.04/24.04 or Debian 12 server (1 vCPU / 1 GB RAM is enough):
+
+```bash
 sudo bash barkamol/deploy/install.sh /root/barkamol.zip
 ```
 
-Configure the domain and environment in `/etc/barkamol.env`, then restart the service:
+It installs Python, nginx and certbot, creates a locked-down `barkamol` system user and a systemd service, imports the question bank, configures nginx, optionally issues a Let's Encrypt certificate and schedules daily backups. Updates are one command with automatic rollback:
 
 ```bash
-systemctl restart barkamol
-systemctl status barkamol --no-pager
-```
-
-### Updating
-
-```bash
-scp barkamol.zip root@SERVER_IP:/root/
-ssh root@SERVER_IP
 sudo bash /opt/barkamol/current/deploy/update.sh /root/barkamol.zip
 ```
 
-Updates preserve the database, media, and `/etc/barkamol.env`. The update script:
+Full guide → **[DEPLOY.md](DEPLOY.md)**
 
-1. Validates the release archive.
-2. Backs up the database.
-3. Tests the new release against a copy of the database.
-4. Switches to the new release.
-5. Runs a health check.
-6. Rolls back automatically if validation fails.
+## 🔧 Configuration
 
-For manual rollback:
+All settings are environment variables (production: `/etc/barkamol.env`, see `deploy/barkamol.env.example`).
 
-```bash
-sudo bash /opt/barkamol/current/deploy/rollback.sh
+| Variable | Default | Description |
+|---|---|---|
+| `BAM_DATA_DIR` | `<repo>/data` | Root for all mutable data (`db/`, `media/`, `backups/`) |
+| `BAM_DB_PATH` | `<data>/db/barkamol.db` | SQLite file (rarely needed) |
+| `BAM_MEDIA_DIR` | `<data>/media` | Uploaded files |
+| `BAM_SESSION_TTL_MIN` | `720` | Absolute session lifetime (minutes) |
+| `BAM_SESSION_IDLE_MIN` | `120` | Idle timeout (minutes) |
+| `BAM_MAX_FAILED_LOGINS` | `5` | Failed attempts per login+IP before lockout |
+| `BAM_LOCKOUT_WINDOW_MIN` | `15` | Lockout window (minutes) |
+| `BAM_MIN_PASSWORD_LEN` | `8` | Minimum student/teacher password length (staff ≥ 12) |
+| `BAM_COOKIE_SECURE` | auto | `Secure` flag is set automatically on HTTPS requests |
+| `BAM_DOCS` | `0` | Set `1` to expose `/docs` (development only) |
+| `BAM_RATE_API` / `_WRITE` / `_LOGIN` / `_UPLOAD` | `600` / `240` / `20` / `30` | Per-minute rate limits |
+| `BAM_MAX_JSON_BYTES` | `1048576` | Max JSON request body |
+
+## 🔒 Security
+
+Argon2id passwords, server-side sessions, CSRF token + Origin check, strict CSP, 3-layer brute-force lockout, in-RAM rate limiting, streaming content-sniffed uploads, role checks on every endpoint, hardened nginx and systemd units.
+Details and how to report a vulnerability → **[SECURITY.md](SECURITY.md)**.
+
+## ⚠️ Before you go live
+
+1. **No official question bank is included.** The bundled 2026 text source and the demo's 25 sample questions are provided for convenience; you are responsible for the legality and correctness of the content you publish.
+2. **Exam profiles are unverified samples.** The "NAMUNA" profiles (20 questions / 25 min / pass at 18) stay in draft and are hidden from students until you verify them against an official source and publish.
+3. Some open items from the original specification (§17.1) use founder-editable defaults under **System → Settings**.
+4. Configure **HTTPS, backups and a load test** before real users arrive (see [DEPLOY.md](DEPLOY.md)).
+5. Real Argon2 and the nginx/systemd configs are covered by manual verification on a server, not by the unit tests.
+
+## 🗂 Project structure
+
 ```
-
-Important server paths:
-
-| Path | Purpose |
-| --- | --- |
-| `/opt/barkamol/current` | Active application |
-| `/opt/barkamol/releases` | Previous release directories |
-| `/opt/barkamol/data` | Database, media, and backups |
-| `/etc/barkamol.env` | Server configuration |
-| `/etc/nginx/sites-available/barkamol` | Nginx configuration |
-
-## Project Structure
-
-```text
 barkamol/
-├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── config.py
-│   │   ├── db.py
-│   │   ├── routers/
-│   │   └── services/
-│   ├── tests/
-│   └── data_src/
-├── frontend/
-│   ├── index.html
-│   ├── app.html
-│   ├── css/
-│   └── js/
-├── deploy/
-├── scripts/
-├── setup.bat
-├── run.bat
-└── requirements.txt
+├─ backend/
+│  ├─ app/
+│  │  ├─ main.py  config.py  db.py  deps.py  security.py  guard.py  errors.py
+│  │  ├─ seed.py  demo.py  manage.py  bank_import.py
+│  │  ├─ routers/     auth, founder, content, teacher, student, battles, social,
+│  │  │               profile, notifications, media, site
+│  │  └─ services/    business logic (auth, finance, exam, battles, assignments, usage, …)
+│  ├─ data_src/       bundled 2026 question bank (text source)
+│  └─ tests/          215 tests (service level + security)
+├─ frontend/
+│  ├─ index.html  app.html  404.html
+│  ├─ css/            tokens.css  glass.css  landing.css  app.css
+│  └─ js/             core, app, quality, icons, student, teacher, founder, battle, …
+├─ deploy/            install / update / rollback / backup / export / import, nginx, systemd
+├─ scripts/           loadtest.py
+├─ data/              runtime data (git-ignored)
+├─ DEPLOY.md  SECURITY.md  CHANGELOG.md  CONTRIBUTING.md
+└─ setup.bat  run.bat  requirements.txt
 ```
 
-## Important Before Launch
+## 🤝 Contributing
 
-1. The question bank is not included as a production examination database.
-2. Demo questions are examples and must not be treated as official examination questions.
-3. Imported official questions and exam profiles require legal review and verification before publication.
-4. Configure HTTPS, load limits, monitoring, and backups before production use.
-5. Run `python -m app.manage check` and the test suite before deployment.
+Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Troubleshooting
+## 📄 License & credits
 
-| Problem | Solution |
-| --- | --- |
-| `python` is not recognized | Install Python and enable **Add python.exe to PATH**, or use `py` |
-| `No module named fastapi` | Activate the virtual environment and install `requirements.txt` |
-| `No module named app` | Run commands from the `backend` directory |
-| Port 8000 is already in use | Run Uvicorn on another port, for example `--port 8001` |
-| An old page remains in the browser | Reload with `Ctrl+F5` |
-| Account is active on another device | Sign out from the other session or use `force-logout` |
-| Database needs a clean reset | Stop the app and remove `data/db/barkamol.db`, then run `python -m app.seed` |
-
-## Documentation
-
-- [Deployment guide](DEPLOY.md)
-- [Security policy](SECURITY.md)
-- [Changelog](CHANGELOG.md)
-
-## Credits
-
-- Icons: [Phosphor Icons](https://phosphoricons.com/) — MIT
-- Interface: Responsive glass-style design using `frontend/css/tokens.css` and `frontend/css/glass.css`
+No license has been chosen yet; until one is added (`LICENSE`), all rights are reserved by the author.
+Icons: [Phosphor Icons](https://phosphoricons.com) (MIT). Design: custom Apple-style glass system in `frontend/css/tokens.css` and `glass.css`.

@@ -1,104 +1,167 @@
-# Barkamol Avto Maktab — Linux serverga to'liq deploy
+# Deploying Barkamol Avto Maktab on Linux
 
-Ubuntu 22.04/24.04 yoki Debian 12 uchun. Kerak: server (1 vCPU / 1 GB RAM yetadi), domen, root (sudo) kirish.
+A complete production guide for **Ubuntu 22.04 / 24.04** or **Debian 12**.
+Requirements: a server (1 vCPU / 1 GB RAM is enough), a domain name and root (sudo) access.
 
-## 1. Tayyorgarlik
-1. Domen A-yozuvini server IP manziliga qarating (`avto.example.uz → 203.0.113.10`). DNS yangilanishi bir necha daqiqa olishi mumkin.
-2. Serverga kiring: `ssh root@SERVER_IP`
-3. Xavfsizlik devori (ixtiyoriy, tavsiya):
+**Contents:** [Prepare](#1-prepare) · [Upload](#2-upload-the-release) · [Install](#3-one-command-install) · [Verify](#4-verify) · [Update](#5-update) · [HTTPS](#6-enable-https-later) · [Layout](#7-directories-and-settings) · [Operations](#8-operations) · [Data](#9-data-folder-backup-and-migration) · [Git workflow](#10-deploying-from-github) · [Performance](#11-performance-notes) · [Troubleshooting](#12-troubleshooting)
+
+## 1. Prepare
+
+1. Point a DNS **A record** at the server IP (`learn.example.com → 203.0.113.10`). Propagation can take a few minutes.
+2. Log in: `ssh root@SERVER_IP`
+3. Firewall (recommended):
    ```bash
    ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
    ```
 
-## 2. Zipni serverga yuklash
-Kompyuteringizdan:
+## 2. Upload the release
+
+Create a zip from the repository (no database or `data/` contents inside):
+
 ```bash
+git archive --prefix=barkamol/ -o barkamol.zip HEAD
 scp barkamol.zip root@SERVER_IP:/root/
 ```
 
-## 3. Bir buyruq bilan o'rnatish
+## 3. One-command install
+
 ```bash
 ssh root@SERVER_IP
 cd /root && unzip -q barkamol.zip && sudo bash barkamol/deploy/install.sh /root/barkamol.zip
 ```
-Skript so'raydi va o'zi bajaradi:
-- Python, Nginx, SQLite, Certbot paketlarini o'rnatadi; `barkamol` tizim foydalanuvchisini yaratadi;
-- kodni `/opt/barkamol/releases/...` ga qo'yadi, `venv` yaratadi, kutubxonalarni o'rnatadi;
-- **Founder va Developer loginlari/parollarini** so'raydi (kamida 8 belgi), bazani yaratadi, 2026 savollar bankini yuklaydi;
-- `systemd` xizmatini (`barkamol`) yoqadi — server qayta yonsa o'zi ishga tushadi;
-- **domen**ni so'raydi, Nginx'ni sozlaydi (siqish, kesh, 60 MB gacha fayl);
-- «HTTPS yoqilsinmi?» ga `y` desangiz Let's Encrypt sertifikati olinadi va avtomatik yangilanadi;
-- har kuni 03:00 da zaxira nusxa (30 kun saqlanadi).
 
-Domenni oldindan berish: `BAM_DOMAIN=avto.example.uz sudo -E bash barkamol/deploy/install.sh /root/barkamol.zip`
+The script asks questions and then:
 
-## 4. Tekshirish
+- installs Python, nginx, SQLite and certbot; creates the unprivileged `barkamol` system user;
+- places the code under `/opt/barkamol/releases/…`, creates a virtualenv and installs dependencies;
+- asks for the **Founder and Developer** usernames and passwords (min. 8 characters; use 12+ for staff), creates the database and imports the bundled 2026 question bank;
+- enables the `barkamol` **systemd** service (starts on boot) with a hardened sandbox;
+- asks for your **domain** and configures nginx (compression, caching, rate limits, 60 MB uploads);
+- if you answer `y` to *Enable HTTPS?*, obtains a Let's Encrypt certificate with automatic renewal;
+- locks down the data directory (`700` / `600`) and schedules a **daily 03:00 backup** (30 days kept).
+
+Pre-seed the domain: `BAM_DOMAIN=learn.example.com sudo -E bash barkamol/deploy/install.sh /root/barkamol.zip`
+
+## 4. Verify
+
 ```bash
-curl -s http://127.0.0.1:8000/api/v1/health     # {"status":"ok",...,"version":"1.0.0"}
+curl -s http://127.0.0.1:8000/api/v1/health      # {"status":"ok",…,"version":"x.y.z"}
 systemctl status barkamol --no-pager
 ```
-Brauzerda `https://avto.example.uz` — landing, `https://avto.example.uz/app` — kabinet. Founder login bilan kiring va parolni almashtiring.
 
-## 5. Yangilash (baza va media saqlanadi)
+Browse to `https://YOUR_DOMAIN` (landing page) and `https://YOUR_DOMAIN/app` (sign in).
+
+## 5. Update
+
 ```bash
 scp barkamol.zip root@SERVER_IP:/root/
+ssh root@SERVER_IP
 sudo bash /opt/barkamol/current/deploy/update.sh /root/barkamol.zip
 ```
-Skript: zipni tekshiradi → bazadan zaxira oladi (`/opt/barkamol/data/backups/pre-update-*.db`) → yangi kodni baza nusxasida sinaydi → almashtiradi → sog'liqni tekshiradi. Muammo bo'lsa o'zi eski versiyaga qaytadi. Qo'lda qaytarish: `sudo bash /opt/barkamol/current/deploy/rollback.sh`.
 
-## 6. HTTPS'ni keyinroq yoqish
-O'rnatishda o'tkazib yuborgan bo'lsangiz:
+The script: verifies the zip → backs up the database (`/opt/barkamol/data/backups/pre-update-*.db`) → tests the new code against a **copy** of the database → swaps releases → runs a health check → **rolls back automatically** on failure.
+Database, uploads and `/etc/barkamol.env` are never touched; schema migrations are applied on startup.
+
+- Manual rollback: `sudo bash /opt/barkamol/current/deploy/rollback.sh`
+- A zip with the same `APP_VERSION` is refused (override with `--force`). Bump `APP_VERSION` in `backend/app/__init__.py` for every release.
+- A zip that contains a `*.db` file is refused.
+- The last 5 releases are kept in `/opt/barkamol/releases/`.
+
+> **nginx and systemd changes:** `update.sh` replaces application code only. When a release changes `deploy/nginx.conf` or `deploy/barkamol.service` (for example 2.3.0 added rate limits and sandboxing), apply them by hand:
+> ```bash
+> # systemd unit
+> sudo cp /opt/barkamol/current/deploy/barkamol.service /etc/systemd/system/barkamol.service
+> sudo systemctl daemon-reload && sudo systemctl restart barkamol
+> # nginx: compare first — certbot edits this file when HTTPS is enabled
+> diff /etc/nginx/sites-available/barkamol <(sed "s/__DOMAIN__/YOUR_DOMAIN/g" /opt/barkamol/current/deploy/nginx.conf)
+> sudo nginx -t && sudo systemctl reload nginx
+> ```
+
+## 6. Enable HTTPS later
+
+If you skipped it during install:
+
 ```bash
-certbot --nginx -d avto.example.uz --redirect
-sed -i 's/^BAM_COOKIE_SECURE=.*/BAM_COOKIE_SECURE=1/' /etc/barkamol.env && systemctl restart barkamol
+certbot --nginx -d YOUR_DOMAIN --redirect
+certbot renew --dry-run          # test automatic renewal
 ```
-> Eslatma: `BAM_COOKIE_SECURE=1` faqat HTTPS bilan ishlaydi; HTTP'da bo'lsa `0` bo'lishi shart, aks holda tizimga kirib bo'lmaydi.
 
-Sertifikat yangilanishini sinash: `certbot renew --dry-run`.
+Since v2.3.0 the session cookie's `Secure` flag is set **automatically** when the request arrives over HTTPS, so no manual env change is needed. Strict-Transport-Security is also sent only on HTTPS.
 
-## 7. Papkalar va sozlamalar
-| Joy | Nima |
+## 7. Directories and settings
+
+| Path | Purpose |
 |---|---|
-| `/opt/barkamol/current` | joriy kod (symlink), `/opt/barkamol/releases/` — oxirgi 5 versiya |
-| `/opt/barkamol/data/db/barkamol.db` | baza (SQLite, WAL) |
-| `/opt/barkamol/data/media` | foydalanuvchilar yuklagan rasm/video/PDF |
-| `/etc/barkamol.env` | sozlamalar (yangilashda tegilmaydi) |
-| `/opt/barkamol/data/backups` | zaxira nusxalar |
-| `/etc/nginx/sites-available/barkamol` | Nginx sozlamasi |
+| `/opt/barkamol/current` | symlink to the active release; `/opt/barkamol/releases/` keeps the last 5 |
+| `/opt/barkamol/venv` | Python virtualenv |
+| `/opt/barkamol/data/db/barkamol.db` | SQLite database (WAL) |
+| `/opt/barkamol/data/media` | uploaded images / video / PDF |
+| `/opt/barkamol/data/backups` | backups |
+| `/etc/barkamol.env` | configuration (untouched by updates) |
+| `/etc/nginx/sites-available/barkamol` | nginx site |
 
-`/etc/barkamol.env` o'zgargach: `systemctl restart barkamol`.
+After editing `/etc/barkamol.env`: `systemctl restart barkamol`. Variables are listed in [README → Configuration](README.md#-configuration) and `deploy/barkamol.env.example`.
 
-## 8. Foydali buyruqlar
+## 8. Operations
+
 ```bash
-journalctl -u barkamol -n 50 --no-pager        # faqat ogohlantirish va xatolar (access-log o'chirilgan)
-systemctl restart barkamol                      # qayta ishga tushirish
-cd /opt/barkamol/current/backend && sudo -u barkamol env $(grep -v '^#' /etc/barkamol.env | xargs) /opt/barkamol/venv/bin/python -m app.manage --help   # foydalanuvchi/parol boshqaruvi
-barkamol-backup                                 # zaxirani hozir olish
+journalctl -u barkamol -n 50 --no-pager     # warnings and errors only (access log is disabled)
+systemctl restart barkamol
+barkamol-backup                             # take a backup now
+
+# user / password management
+cd /opt/barkamol/current/backend && \
+  sudo -u barkamol env $(grep -v '^#' /etc/barkamol.env | xargs) \
+  /opt/barkamol/venv/bin/python -m app.manage --help
 ```
-Zaxiradan tiklash: `systemctl stop barkamol && cp /opt/barkamol/data/backups/db/barkamol-YYYY-MM-DD.db /opt/barkamol/data/db/barkamol.db && chown barkamol:barkamol /opt/barkamol/data/db/barkamol.db && systemctl start barkamol`
 
-## 8.1. `data/` papkasi — zaxira va boshqa serverga ko'chirish
-Saytning BARCHA o'zgaruvchan ma'lumoti bitta papkada: **`/opt/barkamol/data/`** (`db/`, `media/`, `backups/`). Kod (`/opt/barkamol/releases/...`) alohida, shuning uchun skript yoki qo'lda kodni almashtirganda baza va fayllarga hech narsa bo'lmaydi.
-- **To'liq zaxira/ko'chirish arxivi:** `sudo barkamol-export` → `/root/barkamol-data-SANA.tar.gz` (sayt ishlab turganda ham izchil nusxa).
-- **Yangi serverda:** avval `install.sh` (yangi o'rnatish), keyin `scp` bilan arxivni ko'chiring va `sudo barkamol-import /root/barkamol-data-SANA.tar.gz`. Eski ma'lumot o'chirilmaydi, `data/backups/before-import-*` ga olib qo'yiladi.
-- **Qo'lda:** `rsync -a /opt/barkamol/data/ YANGI_SERVER:/opt/barkamol/data/` (xizmatni to'xtatib: `systemctl stop barkamol`).
-- Eski o'rnatishda (`/var/lib/barkamol`) bo'lsa, `update.sh` ma'lumotni birinchi yangilashda **o'zi** `data/` ga ko'chiradi.
-- Boshqa joyga qo'yish: `/etc/barkamol.env` ichida `BAM_DATA_DIR=/mnt/disk/barkamol-data`.
+**Restore from a daily backup**
 
-## 8.2. GitHub
-`data/` papkasi `.gitignore`da (faqat `.gitkeep` va `README.txt` qoladi): baza va foydalanuvchi fayllari repoga tushmaydi. Kodni GitHub'dan olib serverga qo'yish: `git archive --prefix=barkamol/ -o barkamol.zip HEAD` → `update.sh`.
+```bash
+systemctl stop barkamol
+cp /opt/barkamol/data/backups/db/barkamol-YYYY-MM-DD.db /opt/barkamol/data/db/barkamol.db
+chown barkamol:barkamol /opt/barkamol/data/db/barkamol.db
+systemctl start barkamol
+```
 
-## 9. Tezlik va yengillik (nimalar sozlangan)
-- Nginx: JS/CSS ni o'zi beradi (1 yil kesh, versiya bilan), gzip siqish, jurnal faqat xatolarni yozadi, proxy keep-alive.
-- Ilova: JS/CSS fayllar versiya bilan chaqiriladi va 1 yil keshlanadi (yangilanganda avtomatik yangilanadi); sahifalar xotirada saqlanadi.
-- SQLite: WAL, 16 MB kesh, mmap, xotirada vaqtinchalik jadvallar; barcha qidiruvlar indekslangan.
-- Uvicorn: 1 jarayon, access-log o'chirilgan, `--log-level warning`. Bu maktab hajmi (yuzlab o'quvchi) uchun ortig'i bilan yetadi va Battle fon vazifasi takrorlanmaydi. Ko'p `--workers` qo'ymang.
-- Rasm/video: brauzerda 1 kun keshlanadi.
+## 9. Data folder: backup and migration
 
-## 10. Muammolar
-| Alomat | Yechim |
+All mutable data lives in **one folder**, `/opt/barkamol/data/` (`db/`, `media/`, `backups/`). Code is separate, so replacing code never endangers the database or uploads.
+
+- **Full export archive:** `sudo barkamol-export` → `/root/barkamol-data-DATE.tar.gz` (consistent snapshot while the site is running).
+- **New server:** run `install.sh`, copy the archive over, then `sudo barkamol-import /root/barkamol-data-DATE.tar.gz`. Existing data is preserved under `data/backups/before-import-*`.
+- **Manual:** `systemctl stop barkamol && rsync -a /opt/barkamol/data/ NEW_SERVER:/opt/barkamol/data/`
+- Different location: set `BAM_DATA_DIR=/mnt/disk/barkamol-data` in `/etc/barkamol.env`.
+- Legacy installs (`/var/lib/barkamol`) are migrated automatically by `update.sh` on the first update.
+
+## 10. Deploying from GitHub
+
+`data/` is git-ignored (only `.gitkeep` and `README.txt` are tracked), so the database and uploads never reach the repository.
+
+```bash
+git archive --prefix=barkamol/ -o barkamol.zip HEAD   # tracked files only
+scp barkamol.zip root@SERVER_IP:/root/
+ssh root@SERVER_IP 'sudo bash /opt/barkamol/current/deploy/update.sh /root/barkamol.zip'
+```
+
+Never commit `/etc/barkamol.env`, database files or backups.
+
+## 11. Performance notes
+
+- nginx serves JS/CSS directly with 1-year caching (versioned with `?v=`), gzip, error-only logging, upstream keep-alive, request rate/connection limits.
+- The app caches rendered pages in memory; static asset URLs change automatically on update.
+- SQLite: WAL, 16 MB cache, mmap, in-memory temp tables, all lookups indexed.
+- uvicorn: **one worker**, `--no-access-log`, `--log-level warning`. This comfortably serves hundreds of students; the Battle background task and the in-RAM rate limiter assume a single process. **Do not add `--workers`.**
+- Uploaded images/video are cached by browsers for 1 day.
+
+## 12. Troubleshooting
+
+| Symptom | Fix |
 |---|---|
-| Login qilganda «sessiya» xatosi | HTTP'da `BAM_COOKIE_SECURE=1` turibdi → `0` qiling yoki HTTPS yoqing |
-| 502 Bad Gateway | `systemctl status barkamol`, `journalctl -u barkamol -n 50` |
-| Video yuklanmaydi | Nginx `client_max_body_size 60m` (sozlangan); tarmoq tezligini tekshiring |
-| Certbot xatosi | DNS A-yozuvi serverga qaraganini va 80-port ochiqligini tekshiring |
+| Cannot sign in over plain HTTP | Check `BAM_COOKIE_SECURE`; leave it `0` (or unset) on HTTP, or enable HTTPS |
+| `502 Bad Gateway` | `systemctl status barkamol`, `journalctl -u barkamol -n 50` |
+| `403 bad_origin` on writes | The browser's `Origin` host differs from the site host — check `proxy_set_header Host $host;` in nginx |
+| `429` errors for a whole classroom | Raise `BAM_RATE_API` / `BAM_RATE_WRITE` in `/etc/barkamol.env` and restart |
+| `413` on upload | Respect type limits (images 5 MB, GIF 10, PDF 20, video 50); nginx allows 60 MB |
+| Certbot fails | Check the A record points at the server and port 80 is open |
+| Locked-out account | `python -m app.manage force-logout --username …` or `reset-password` |

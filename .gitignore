@@ -11,3 +11,17 @@ backend/data/
 *.db
 *.db-wal
 *.db-shm
+
+# Secrets / local config
+.env
+*.env
+!deploy/barkamol.env.example
+barkamol*.zip
+*.tar.gz
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/launch.json
