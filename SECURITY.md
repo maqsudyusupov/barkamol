@@ -8,8 +8,17 @@ Only the latest release receives security fixes.
 
 | Version | Supported |
 |---|---|
-| 2.3.x | ✅ |
-| < 2.3 | ❌ |
+| 2.10.x | ✅ |
+| < 2.10 | ❌ |
+
+## Hardening notes (2.10)
+
+- **Passwords:** Founder/Developer passwords need 12+ characters and may not be digits-only; common passwords (`12345678`, `qwerty123`, …) are rejected for every role, on creation, reset **and** self-service change (the change path previously skipped the role rule).
+- **CSV exports** neutralise spreadsheet-formula injection (cells starting with `= + - @` get a leading apostrophe).
+- **CSRF:** token + `Origin` check; a request without `Origin` but with `Sec-Fetch-Site: cross-site` is rejected too.
+- **Errors:** every API response carries `X-Request-Id`; stack traces go only to the server-side error log (Developer panel), never to users.
+- **Backups:** the nightly archive is AES-256 encrypted (`BAM_BACKUP_PASSPHRASE`) before it leaves the server; nothing is sent to Telegram unencrypted. Keep the passphrase **off the server** too. Restore drill: `barkamol-restore FILE --dry-run`.
+- **Telegram bot:** long-polling only (no inbound webhook). Accounts are linked with a one-time 15-minute code.
 
 ## Reporting a vulnerability
 

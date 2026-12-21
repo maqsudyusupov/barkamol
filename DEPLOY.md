@@ -200,3 +200,12 @@ systemctl start barkamol
 **Upgrading from 2.8.x or older (single database):** nothing to do. On the first start the content tables are moved into `content.db`, cross-database foreign keys are dropped, and a full copy of the old database is kept as `accounts.db.pre-split.bak`. `update.sh` backs up both files and tests the migration on a copy before switching.
 
 *Note:* SQLite commits each file separately in WAL mode, so a power cut at the exact moment of a write that touches both files could in theory leave them one step apart. Daily backups (both files) cover this.
+
+## 11. Encrypted backups and Telegram
+
+`barkamol-backup` (cron, 03:00) snapshots both databases, verifies them, packs them into one AES-256-encrypted archive (`data/backups/offsite/barkamol-DATE.tgz.enc`) and **sends it to every active Developer account linked to the Telegram bot**. Archives over 47 MB are split into 45 MB parts (`cat barkamol-*.tgz.enc.part* > barkamol.tgz.enc` to join). The result is written to `data/backups/status.json`; the Developer panel and the `/system/health` report show a warning if the last good backup is older than 36 h or nothing left the server.
+
+1. Create a bot with @BotFather, put `BAM_TELEGRAM_TOKEN` and `BAM_TELEGRAM_BOT` into `/etc/barkamol.env`, `systemctl restart barkamol`.
+2. As the Developer: **Profile → Telegram → get code**, send `/start CODE` to the bot.
+3. **Save `BAM_BACKUP_PASSPHRASE` somewhere outside the server** (`install.sh`/`update.sh` print it once). Without it the archives cannot be opened.
+4. Restore drill (do it once now, then monthly): `sudo barkamol-restore barkamol-DATE.tgz.enc --dry-run`; real restore = same command without `--dry-run` (current data is moved to `data/backups/before-restore-*`).

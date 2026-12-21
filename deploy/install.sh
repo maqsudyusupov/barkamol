@@ -38,6 +38,12 @@ fi
 install -m 755 "$REL/deploy/backup.sh" /usr/local/bin/barkamol-backup
 install -m 755 "$REL/deploy/export-data.sh" /usr/local/bin/barkamol-export
 install -m 755 "$REL/deploy/import-data.sh" /usr/local/bin/barkamol-import
+install -m 755 "$REL/deploy/restore.sh" /usr/local/bin/barkamol-restore
+# zaxira arxivi shifrlanadi: parol avtomatik yaratiladi (env faylda). SERVERDAN TASHQARIDA ham saqlang!
+if ! grep -q '^BAM_BACKUP_PASSPHRASE=' /etc/barkamol.env; then
+  P=$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-32); echo "BAM_BACKUP_PASSPHRASE=$P" >> /etc/barkamol.env
+  echo; echo "  !!! ZAXIRA PAROLI (passphrase): $P"; echo "      Uni parol menejerida/qog'ozda saqlang: serveringiz yo'qolsa, usiz Telegramdagi zaxirani ochib bo'lmaydi."; echo
+fi
 echo "0 3 * * * root /usr/local/bin/barkamol-backup" > /etc/cron.d/barkamol-backup
 
 systemctl daemon-reload; systemctl enable --now barkamol

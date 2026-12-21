@@ -82,6 +82,11 @@ ls -1t "$BK"/pre-update-*.db 2>/dev/null | tail -n +11 | xargs -r rm -f
 install -m 755 "$NEW/deploy/backup.sh" /usr/local/bin/barkamol-backup 2>/dev/null || true
 install -m 755 "$NEW/deploy/export-data.sh" /usr/local/bin/barkamol-export 2>/dev/null || true
 install -m 755 "$NEW/deploy/import-data.sh" /usr/local/bin/barkamol-import 2>/dev/null || true
+install -m 755 "$NEW/deploy/restore.sh" /usr/local/bin/barkamol-restore 2>/dev/null || true
+if ! grep -q '^BAM_BACKUP_PASSPHRASE=' "$ENVF"; then   # eski o'rnatishlar: zaxira shifrlash paroli
+  P=$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-32); echo "BAM_BACKUP_PASSPHRASE=$P" >> "$ENVF"
+  echo; echo "  !!! ZAXIRA PAROLI (passphrase): $P"; echo "      Uni serverdan TASHQARIDA saqlang (parol menejeri/qog'oz). Usiz shifrlangan zaxirani ochib bo'lmaydi."; echo
+fi
 [ -d /etc/systemd/system ] && install -m 644 "$NEW/deploy/barkamol.service" /etc/systemd/system/barkamol.service && systemctl daemon-reload || true
 ln -sfn "$NEW/deploy/update.sh" /usr/local/bin/barkamol-update 2>/dev/null || true
 echo "TAYYOR: $OLDV → $NEWV. Baza va yuklangan fayllar saqlandi."

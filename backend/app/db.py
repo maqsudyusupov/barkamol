@@ -26,6 +26,33 @@ CONTENT_TABLES = frozenset({
 _REF_RE = re.compile(r"\s+REFERENCES\s+(\w+)\s*\(\s*\w+\s*\)(?:\s+ON\s+(?:DELETE|UPDATE)\s+(?:CASCADE|SET\s+NULL|RESTRICT|NO\s+ACTION))*", re.I)
 
 
+SCHEMA_OPS = """
+CREATE TABLE IF NOT EXISTS error_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  request_id TEXT,
+  kind TEXT NOT NULL,
+  method TEXT,
+  path TEXT,
+  user_id INTEGER,
+  message TEXT NOT NULL,
+  detail TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_error_log_at ON error_log(at);
+CREATE TABLE IF NOT EXISTS telegram_links (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id),
+  chat_id TEXT NOT NULL UNIQUE,
+  reminders INTEGER NOT NULL DEFAULT 1,
+  linked_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS telegram_link_codes (
+  code TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  expires_at TEXT NOT NULL
+);
+"""
+
+
 def _side(table: str) -> str:
     return "content" if table in CONTENT_TABLES else "main"
 
@@ -903,7 +930,7 @@ def _legacy_split(conn: sqlite3.Connection) -> None:
 
 def init_db(conn: sqlite3.Connection) -> None:
     _legacy_split(conn)
-    for sch in (SCHEMA, SCHEMA_V9, SCHEMA_BATTLE, SCHEMA_SOCIAL, SCHEMA_USAGE):
+    for sch in (SCHEMA, SCHEMA_V9, SCHEMA_BATTLE, SCHEMA_SOCIAL, SCHEMA_USAGE, SCHEMA_OPS):
         conn.executescript(_route(sch))
     _add_column(conn, "users", "last_seen_at", "TEXT")
     _add_column(conn, "student_learning_goals", "exam_date", "TEXT")          # o'quvchi belgilagan imtihon sanasi

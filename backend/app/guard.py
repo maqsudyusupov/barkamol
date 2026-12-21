@@ -8,8 +8,10 @@ Nimalar qiladi (har so'rovga ~mikrosekundlar, tashqi kutubxonasiz):
      sinf (bitta Wi-Fi/NAT ortidagi ko'p o'quvchi) bir-birini bloklamasligi uchun asosiy limit sessiya bo'yicha.
 """
 import json
+import os
 import time
 
+from .services import ops
 from .config import Settings
 
 CSP = ("default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; "
@@ -65,14 +67,23 @@ class Guard:
             return await self.app(scope, receive, send)
         method, path = scope["method"], scope["path"]
         is_api = path.startswith("/api/")
-        hdrs = {k: v for k, v in scope["headers"] if k in (b"origin", b"host", b"content-length", b"cookie")}
+        hdrs = {k: v for k, v in scope["headers"] if k in (b"origin", b"host", b"content-length", b"cookie", b"sec-fetch-site")}
         started = False
+        t0 = time.perf_counter()
+        rid = os.urandom(6).hex()                 # so'rov identifikatori: javob sarlavhasida va xato jurnalida (T-11)
+        scope["bam_request_id"] = rid
+        status_box = [0]
 
         async def send2(m):
             nonlocal started
             if m["type"] == "http.response.start":
                 started = True
-                m = {**m, "headers": self._headers(scope, path, is_api, m.get("headers", []))}
+                status_box[0] = m["status"]
+                hd = self._headers(scope, path, is_api, m.get("headers", []))
+                if is_api:
+                    hd.append((b"x-request-id", rid.encode()))
+                    ops.observe((time.perf_counter() - t0) * 1000, m["status"])
+                m = {**m, "headers": hd}
             await send(m)
 
         async def reply(status, code, msg, extra=None):
@@ -86,6 +97,8 @@ class Guard:
                 origin = hdrs.get(b"origin")
                 if origin is not None and not self._same_origin(origin.decode("latin-1"), hdrs.get(b"host", b"").decode("latin-1")):
                     return await reply(403, "bad_origin", "So'rov manbasi (Origin) noto'g'ri.")
+                if origin is None and hdrs.get(b"sec-fetch-site") == b"cross-site":   # T-05: Origin yo'q bo'lsa ham brauzer "cross-site" desa rad
+                    return await reply(403, "bad_origin", "So'rov manbasi noto'g'ri.")
             # 2) tezlik limiti
             wait = self._rate(scope, hdrs, method, path)
             if wait:

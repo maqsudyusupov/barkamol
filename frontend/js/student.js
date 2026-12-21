@@ -65,8 +65,6 @@ function learningBlocks(L) {
     h("div", { class: "col" }, h("span", { style: `height:${Math.round(100 * x.answered / mx)}%` })), h("small", { text: x.date.slice(8) }), h("small", { class: "muted", text: String(x.answered) }))));
   const out = h("div", { class: "grid two" },
     card("Bugungi reja", h("div", null, h("div", { text: `${L.today.answered} / ${L.today.target} savol` }), bar(L.today.answered, L.today.target),
-      h("div", { class: "row", style: "margin-top:10px" }, h("button", { class: "btn", type: "button", text: "Bugungi mashqni boshlash 🚀", onclick: () => startAttempt({ kind: "practice", mode: "daily" }) }),
-        L.continue_lesson ? h("a", { class: "btn ghost", href: `#/lessons/${L.continue_lesson.id}`, text: "Darsni davom ettirish" }) : null),
       h("small", { class: "muted", text: L.continue_lesson ? `Keyingi dars: ${L.continue_lesson.title}` : "" }))),
     card("Haftalik progress", h("div", null, h("div", { text: `${wk.answered} / ${wk.target} savol · to'g'ri: ${wk.correct}` }), bar(wk.answered, wk.target), days,
       h("div", { class: "muted", text: `Ketma-ket kunlar: ${L.streak.current} 🔥 (eng yaxshisi: ${L.streak.best})` }))));
@@ -94,8 +92,13 @@ route("/", async () => {
     h("div", { class: "hero-lvl" }, h("span", { class: "lvl-badge", text: `${g.level}-daraja · ${g.level_name}` }), h("span", { class: "hero-pts", text: g.next_at ? `${d.points.all} / ${g.next_at} ball` : `${d.points.all} ball · eng yuqori daraja!` })),
     h("div", { class: "hero-bar", role: "img", "aria-label": "Keyingi darajagacha" }, h("span", { style: `width:${g.next_at ? Math.min(100, Math.round(100 * got / span)) : 100}%` })),
     h("div", { class: "hero-goal" }, h("span", { text: `Kunlik maqsad: ${Math.min(g.answered_today, g.daily_goal)}/${g.daily_goal} savol` }), h("div", { class: "hero-bar sm" }, h("span", { style: `width:${Math.min(100, Math.round(100 * g.answered_today / g.daily_goal))}%` })))));
-  root.append(h("div", { class: "tiles" }, [["🎯", "Imtihon", "#/start", "t1"], ["⚔️", "Battle", "#/battles", "t2"], ["🎫", "Biletlar", "#/tickets", "t3"], ["❗", "Xatolarim", "#/mistakes", "t4"], ["🚦", "Belgilar", "#/signs", "t5"], ["🏆", "Reyting", "#/leaderboard", "t6"]]
-    .map(([i, l, href, c]) => h("a", { class: "tile " + c, href }, h("span", { class: "tile-i", "aria-hidden": "true", text: i }), h("span", { class: "tile-l", text: l })))));
+  if (!d.current_attempt) {   // D-03: bosh sahifada BITTA asosiy harakat
+    const L = d.learning, nl = L.continue_lesson;
+    root.append(h("section", { class: "card cta-main" }, h("div", { class: "row between" },
+      h("div", null, h("strong", { text: "Hozir nima qilay?" }), h("div", { class: "muted", text: nl ? `Bugungi mashq yoki keyingi dars: ${nl.title}` : `Bugungi mashq: ${L.today.answered} / ${L.today.target} savol` })),
+      h("div", { class: "row" }, h("button", { class: "btn", type: "button", text: "Bugungi mashqni boshlash 🚀", onclick: () => startAttempt({ kind: "practice", mode: "daily" }) }),
+        nl ? h("a", { class: "btn ghost", href: `#/lessons/${nl.id}`, text: "Darsga o'tish" }) : null))));
+  }
   if (d.current_attempt) {
     root.append(h("section", { class: "card", style: null },
       h("div", { class: "row between" }, h("div", null, h("strong", { text: "Tugallanmagan urinish bor" }), h("div", { class: "muted", text: "Yangi test boshlashdan oldin uni yakunlang." })),
@@ -106,11 +109,11 @@ route("/", async () => {
       p.teachers.length ? h("div", { class: "muted", text: "Ustoz: " + p.teachers.join(", ") }) : null)
     : h("p", { class: "muted", text: "Hali kursga yozilmagansiz. Ma'muriyatga murojaat qiling." })));
   root.append(h("div", { class: "grid" },
-    stat("Urinishlar", s.attempts, `O'rtacha natija: ${s.average_percent}%`),
-    stat("Imtihonlar", `${s.exams_passed} / ${s.exams}`, "o'tilgan / jami", s.exams ? (s.exams_passed ? "ok" : "warn") : ""),
-    stat("Darslar", `${d.lessons_done} / ${d.lessons_total}`, "o'qilgan / jami"),
-    stat("Davomat", d.attendance == null ? "—" : d.attendance + "%", "qatnashish ulushi"),
-    stat("Qarzdorlik", uzs(d.debt_uzs), null, d.debt_uzs > 0 ? "warn" : "ok")));
+    stat("Urinishlar", s.attempts || "Hali yo'q", s.attempts ? `O'rtacha natija: ${s.average_percent}%` : "Birinchi mashqni boshlang"),
+    stat("Imtihonlar", s.exams ? `${s.exams_passed} / ${s.exams}` : "Hali yo'q", s.exams ? "o'tilgan / jami" : "Birinchi imtihonni topshiring", s.exams ? (s.exams_passed ? "ok" : "warn") : ""),
+    stat("Darslar", d.lessons_total ? `${d.lessons_done} / ${d.lessons_total}` : "Hali yo'q", d.lessons_total ? "o'qilgan / jami" : "Darslar tayinlanmagan"),
+    stat("Davomat", d.attendance == null ? "Hali yo'q" : d.attendance + "%", d.attendance == null ? "Davomat belgilanmagan" : "qatnashish ulushi"),
+    d.debt_uzs > 0 ? stat("To'lov qoldig'i", uzs(d.debt_uzs), "To'lovlar bo'limida batafsil") : null));
 
   if (d.open_assignments.length) {
     root.append(card("Topshiriqlar", h("ul", { class: "list" }, d.open_assignments.map((a) => h("li", { class: "item" },
@@ -187,6 +190,9 @@ route("/run/:id", async ({ id }, onLeave) => {
       data.remaining_seconds != null ? h("span", { class: "timer-wrap", role: "timer" }, h("span", { class: "timer-ic", "aria-hidden": "true", text: "⏱" }), timerEl) : null),
     h("div", { class: "pbar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(data.total) }, bar)), nav, body, foot);
   const pbar = root.querySelector(".pbar");
+  const sr = h("div", { class: "sr-only", role: "status", "aria-live": "polite" });   // taymer: ekran o'qigichga har daqiqada
+  root.append(sr);
+  let lastMin = -1;
   tick();
 
   const answered = () => data.questions.filter((q) => q.selected.length).length;
@@ -195,6 +201,8 @@ route("/run/:id", async ({ id }, onLeave) => {
     if (l == null) return;
     timerEl.textContent = mmss(l);
     timerEl.classList.toggle("low", l <= 60);
+    const mn = Math.ceil(l / 60);
+    if (mn !== lastMin && (l % 60 === 0 || lastMin < 0)) { lastMin = mn; sr.textContent = `Qolgan vaqt: ${mn} daqiqa`; }
     if (l === 0 && !finishing) timeUp();
   }
   async function timeUp() {
@@ -218,7 +226,25 @@ route("/run/:id", async ({ id }, onLeave) => {
   const onVisible = () => { if (!document.hidden) { resync(); tick(); } };   // telefon uyquga ketib qaytganda taymerni serverga moslaymiz
   document.addEventListener("visibilitychange", onVisible);
   focusMode(true);
-  onLeave(() => { clearInterval(timer); clearInterval(sync); document.removeEventListener("visibilitychange", onVisible); focusMode(false); window.onbeforeunload = null; });
+  /* Klaviatura (D-07): 1–4 yoki A–D — javob; ← → — savollar orasida; Enter — keyingi/yakunlash */
+  const onKey = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || finishing || document.querySelector(".modal")) return;
+    const tag = (e.target && e.target.tagName) || "";
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+    const q = data.questions[idx];
+    if (!q) return;
+    const locked = q.is_correct !== undefined, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const i = "1234".indexOf(k) >= 0 ? "1234".indexOf(k) : "abcd".indexOf(k);
+    if (e.key.length === 1 && i >= 0 && q.options[i]) { if (!locked && !busy) { e.preventDefault(); choose(q, q.options[i].key); } return; }
+    if (e.key === "ArrowRight" && locked && idx < data.total - 1) { e.preventDefault(); idx++; pending = null; shownAt = Date.now(); draw(); window.scrollTo({ top: 0 }); }
+    else if (e.key === "ArrowLeft" && idx > 0) { e.preventDefault(); idx--; pending = null; draw(); window.scrollTo({ top: 0 }); }
+    else if (e.key === "Enter" && locked && tag !== "BUTTON" && tag !== "A") {
+      e.preventDefault();
+      if (idx < data.total - 1) { idx++; pending = null; shownAt = Date.now(); draw(); window.scrollTo({ top: 0 }); } else finish();
+    }
+  };
+  document.addEventListener("keydown", onKey);
+  onLeave(() => { document.removeEventListener("keydown", onKey); clearInterval(timer); clearInterval(sync); document.removeEventListener("visibilitychange", onVisible); focusMode(false); window.onbeforeunload = null; });
   window.onbeforeunload = () => "Test davom etmoqda.";
 
   function drawHead() {
@@ -263,6 +289,7 @@ route("/run/:id", async ({ id }, onLeave) => {
         return h("button", { type: "button", class: cls, disabled: locked || busy, role: q.multi ? "checkbox" : "radio", "aria-checked": isSel, onclick: () => choose(q, o.key) },
           h("span", { class: "mark", text: isRight ? "✓" : locked && isSel ? "✗" : isSel ? "✓" : String.fromCharCode(65 + i) }), h("span", { text: o.text }));
       })),
+      !locked && !q.multi ? h("p", { class: "kbd-hint muted", "aria-hidden": "true", text: "Klaviatura: 1–4 yoki A–D — javob · ← → — savollar · Enter — keyingi" }) : null,
       locked ? h("div", { class: "explain " + (q.is_correct ? "ok" : "bad"), role: "status" }, h("strong", { text: q.is_correct ? "To'g'ri! " : "Noto'g'ri. " }),
         q.is_correct ? "" : `To'g'ri javob: ${q.options.filter((o) => q.correct.includes(o.key)).map((o) => o.text).join(", ")}. `, q.explanation || "") : null);
     const last = idx === data.total - 1;

@@ -18,7 +18,7 @@ from .errors import ServiceError
 from .guard import Guard
 from .routers import auth, battles, content, founder, notifications, profile, site, social, student, teacher
 from .routers import media as media_router
-from .services import battles as battles_svc, exam, maintenance, site as site_svc
+from .services import battles as battles_svc, exam, maintenance, ops, site as site_svc, telegram as tg
 
 
 _last_prune = 0.0
@@ -33,18 +33,54 @@ def _sweep_once(path: str) -> None:
         if time.monotonic() - _last_prune > 3600:      # soatiga bir marta: eski login urinishlari/sessiyalar tozalanadi
             _last_prune = time.monotonic()
             maintenance.prune_security(conn)
+            ops.prune_errors(conn)
+    finally:
+        release(path, conn)
+
+
+def _record_job_failure(path: str, name: str, exc: BaseException) -> None:
+    streak = ops.job_fail(name, exc)
+    logging.getLogger("barkamol").error("Fon vazifasi '%s' xatosi (ketma-ket %s): %s", name, streak, type(exc).__name__)
+    conn = acquire(path)
+    try:
+        ops.log_error(conn, "job", f"{name}: {type(exc).__name__}: {str(exc)[:150]}", exc=exc)
+        if streak in (3, 20):   # ketma-ket xatoda Dasturchiga Telegram ogohlantirishi
+            tg.alert_developers(conn, get_settings(), f"fon vazifasi '{name}' {streak} marta ketma-ket xato berdi: {type(exc).__name__}", key=f"job-{name}")
     finally:
         release(path, conn)
 
 
 async def _sweeper(path: str) -> None:
-    """Muddati o'tgan imtihon urinishlarini har 30 soniyada yopadi (klient yopilgan bo'lsa ham)."""
+    """Muddati o'tgan imtihon urinishlarini har 30 soniyada yopadi (klient yopilgan bo'lsa ham). Xatolar jurnalga yoziladi (T-10)."""
     while True:
         await asyncio.sleep(30)
         try:
             await asyncio.to_thread(_sweep_once, path)
-        except Exception:   # fon vazifasi ilovani yiqitmasligi kerak
-            pass
+            ops.job_ok("sweeper")
+        except Exception as e:   # fon vazifasi ilovani yiqitmasligi kerak, lekin xato ko'rinadigan bo'lishi shart
+            try:
+                await asyncio.to_thread(_record_job_failure, path, "sweeper", e)
+            except Exception:
+                pass
+
+
+async def _telegram_poller(path: str) -> None:
+    cfg = get_settings()
+    offset = None
+    while True:
+        def once():
+            conn = acquire(path)
+            try:
+                return tg.poll_once(conn, cfg, offset)
+            finally:
+                release(path, conn)
+        try:
+            new = await asyncio.to_thread(once)
+            offset = new
+            ops.job_ok("telegram")
+        except Exception as e:
+            ops.job_fail("telegram", e)
+        await asyncio.sleep(1)
 
 
 @asynccontextmanager
@@ -59,8 +95,12 @@ async def lifespan(app: FastAPI):
     site_svc.record_version(conn, APP_VERSION)
     conn.close()
     task = asyncio.create_task(_sweeper(cfg.db_path))
+    tasks = [task]
+    if tg.enabled(cfg):
+        tasks.append(asyncio.create_task(_telegram_poller(cfg.db_path)))
     yield
-    task.cancel()
+    for t in tasks:
+        t.cancel()
 
 
 class _App(FastAPI):
@@ -112,8 +152,18 @@ async def validation_handler(_: Request, exc: RequestValidationError):
 @app.exception_handler(Exception)
 async def unhandled_handler(request: Request, exc: Exception):
     """Kutilmagan xato: ichki tafsilot (stack, SQL, yo'l) foydalanuvchiga HECH QACHON ko'rsatilmaydi; faqat umumiy xabar."""
-    logging.getLogger("barkamol").error("Kutilmagan xato: %s %s -> %s", request.method, request.url.path, type(exc).__name__)
-    return JSONResponse(status_code=500, content={"error": {"code": "server_error", "message": "Ichki xato. Birozdan keyin qayta urinib ko'ring."}})
+    rid = request.scope.get("bam_request_id")
+    logging.getLogger("barkamol").error("Kutilmagan xato [%s]: %s %s -> %s", rid, request.method, request.url.path, type(exc).__name__)
+    try:   # T-11: serverdagi jurnalga (stack bilan) yoziladi; foydalanuvchiga faqat so'rov identifikatori beriladi
+        conn = acquire(get_settings().db_path)
+        try:
+            ops.log_error(conn, "http500", f"{type(exc).__name__}: {str(exc)[:150]}", request_id=rid, method=request.method, path=request.url.path, exc=exc)
+        finally:
+            release(get_settings().db_path, conn)
+    except Exception:
+        pass
+    return JSONResponse(status_code=500, content={"error": {"code": "server_error", "request_id": rid,
+                                                             "message": "Ichki xato. Birozdan keyin qayta urinib ko'ring." + (f" (kod: {rid})" if rid else "")}})
 
 
 @app.get("/api/v1/health")

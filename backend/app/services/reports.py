@@ -6,6 +6,27 @@ from . import finance, usage
 from .common import today
 
 
+_FORMULA = ("=", "+", "-", "@", "\t", "\r")
+
+
+def safe_cell(v):
+    """T-04: matn Excel/Sheets'da formula sifatida bajarilmasligi uchun xavfli belgilar bilan boshlansa, oldiga apostrof qo'yiladi
+    (sonlar tegmaydi; foydalanuvchi kiritgan ism, izoh va h.k. ana shunday)."""
+    return "'" + v if isinstance(v, str) and v.startswith(_FORMULA) else v
+
+
+class _SafeWriter:
+    def __init__(self, buf):
+        self._w = csv.writer(buf)
+
+    def writerow(self, row):
+        self._w.writerow([safe_cell(x) for x in row])
+
+
+def _csv_writer(buf):
+    return _SafeWriter(buf)
+
+
 def dashboard(conn) -> dict:
     one = lambda sql, *a: conn.execute(sql, a).fetchone()[0]
     t = today()
@@ -27,7 +48,7 @@ def dashboard(conn) -> dict:
 
 def debtors_csv(conn, branch_id: int | None = None) -> str:
     buf = io.StringIO()
-    w = csv.writer(buf)
+    w = _csv_writer(buf)
     w.writerow(["Shartnoma", "Ism", "Familiya", "Filial", "Kurs", "Summa (UZS)", "Chegirma", "To'langan", "Qaytarilgan", "Qoldiq"])
     for c in finance.list_contracts(conn, branch_id=branch_id, only_debt=True, limit=None):
         w.writerow([c["contract_number"], c["first_name"], c["last_name"], c["branch_name"], c["course_name"],
@@ -37,7 +58,7 @@ def debtors_csv(conn, branch_id: int | None = None) -> str:
 
 def payments_csv(conn, branch_id=None, date_from=None, date_to=None) -> str:
     buf = io.StringIO()
-    w = csv.writer(buf)
+    w = _csv_writer(buf)
     w.writerow(["Sana", "Shartnoma", "Ism", "Familiya", "Filial", "Summa (UZS)", "Usul", "Chek", "Qaytarilgan", "Izoh"])
     for p in finance.payments_journal(conn, branch_id, date_from, date_to, limit=None)["items"]:
         w.writerow([p["received_date"], p["contract_number"], p["first_name"], p["last_name"], p["branch_name"],
@@ -47,7 +68,7 @@ def payments_csv(conn, branch_id=None, date_from=None, date_to=None) -> str:
 
 def expenses_csv(conn, branch_id=None) -> str:
     buf = io.StringIO()
-    w = csv.writer(buf)
+    w = _csv_writer(buf)
     w.writerow(["Sana", "Filial", "Toifa", "Summa (UZS)", "Izoh"])
     sql = "SELECT x.expense_date,b.name,x.category,x.amount_uzs,x.note FROM expenses x JOIN branches b ON b.id=x.branch_id"
     args = []

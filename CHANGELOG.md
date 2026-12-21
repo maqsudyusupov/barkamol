@@ -4,6 +4,23 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.10.0] — 2026-12-21 (audit report, Phase 0 "quick wins")
+### Security / reliability
+- **T-01** Founder/Developer password rule is now enforced when changing one's own password; common/digits-only passwords rejected.
+- **T-04** CSV formula-injection protection for all exports.
+- **T-05** `Sec-Fetch-Site: cross-site` mutating requests without `Origin` are rejected.
+- **T-09** Encrypted nightly backup of both databases (AES-256), **sent to the Developer via Telegram**, verified by decrypting and integrity-checking the result; `barkamol-restore` tool with `--dry-run`; backup status file read by the Developer panel and warnings.
+- **T-10** Background sweeper no longer swallows errors: failures are counted, logged, shown in `/system/health` and alert the Developer on Telegram after 3 consecutive failures.
+- **T-11** `X-Request-Id` on every API response; server-side error log (`error_log`) with stack traces, `GET /system/errors` (Developer only); health report with p50/p95 latency, disk, DB/WAL sizes, backup status.
+- **T-16** Dependency ranges are major-bounded; CI now runs `ruff` (errors only) and `pip-audit`.
+### Added
+- **Telegram bot** (optional, `BAM_TELEGRAM_TOKEN`): Profile → Telegram links an account with a one-time code; long-polling, no webhook.
+### UX / accessibility
+- **D-01** Larger, higher-contrast question text and options; clear disabled state for "Next".
+- **D-07** Keyboard answering (1–4 / A–D, ← →, Enter), visible focus rings, `prefers-reduced-motion`, screen-reader timer announcement every minute, optional large-text mode.
+- **D-03 / D-04 / D-05 / D-09 / D-10 / D-12** One main "what now?" action on the dashboard (duplicate tiles removed); debt moved out of the gold highlight; "Hali yo'q" empty states; manual light-mode switch (Profile → Ko'rinish); manifest colours and separate maskable icons; tap an image to zoom.
+- **T-07 / T-17** SECURITY/README/CHANGELOG brought up to date.
+
 ## [2.9.0] — 2026-12-21
 ### Changed
 - **Two databases.** Personal data (users, students, groups, finance, attempts, mistakes, XP, friends, battles, audit log, usage history, assignments) now lives in `data/accounts/accounts.db`; reusable content (question bank, tests, tickets, exam profiles, lessons, materials, road signs, help page, media index) lives in `data/content/content.db`. The content database is attached to the same connection, so service code and joins are unchanged; cross-database foreign keys were removed (links are logical).
@@ -18,7 +35,7 @@ Older entries were condensed when the documentation was translated to English.
 ### Added
 - **Exam date and study plan:** students set an exam date (Analytics → Goals); the dashboard shows days left and a recommended daily question count based on unseen questions, active mistakes and due reviews. Advisory only — goals and scoring are not changed.
 - **Spaced repetition:** a mastered mistake is scheduled for review after 1 → 3 → 7 → 14 → 30 days. A "Takrorlash" button on the dashboard starts a review session (`review_only`); a wrong answer returns the question to the active mistakes list. Existing mastered mistakes are scheduled automatically on upgrade.
-- **Offline mode (PWA):** `/sw.js` service worker caches the app shell and static assets (versioned by `APP_VERSION`); API responses are never cached.
+- **Faster loading (PWA app-shell cache):** `/sw.js` caches the app shell and static assets (versioned by `APP_VERSION`); API responses are never cached. This is *not* offline practice — tests still need a connection.
 ### Database
 - New columns (added automatically): `student_learning_goals.exam_date`, `student_mistakes.review_stage`, `student_mistakes.next_review_at`.
 

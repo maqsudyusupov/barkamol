@@ -206,7 +206,11 @@ window.addEventListener("session-lost", (e) => {
 
 $("#bell").addEventListener("click", () => { closeDrawer(); go("/notifications"); });
 $("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshUnread(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  refreshUnread();
+  if (state.user) resyncSession().then(csrfRecovery);   // boshqa oynada qayta kirilgan bo'lsa, token/akkaunt holati yangilanadi
+});
 
 /* ---------- xabarlar sahifasi ---------- */
 route("/notifications", async () => {
@@ -228,6 +232,46 @@ boot();
 
 
 /* ================= PROFIL: ma'lumotlar faqat o'qish uchun; rasmni egasi o'zi boshqaradi ================= */
+/* Telegram: bir martalik kod bilan bog'lash (eslatmalar, Dasturchi uchun ogohlantirish va zaxira) */
+async function telegramCard() {
+  let t;
+  try { t = await api("GET", "/profile/telegram"); } catch (_) { return null; }
+  if (!t.enabled) return null;
+  const box = h("div");
+  const redraw = async () => { const n = await telegramCard(); box.replaceWith(n); };
+  const kids = [];
+  if (t.linked) {
+    const rem = h("input", { type: "checkbox", checked: !!t.reminders });
+    rem.addEventListener("change", async () => { try { await api("PUT", "/profile/telegram", { reminders: rem.checked }); toast("Saqlandi.", "ok"); } catch (e) { fail(e); } });
+    kids.push(h("p", { text: "✅ Telegram ulangan." }), h("label", { class: "inline" }, rem, h("span", { text: "Eslatmalarni yuborish (dars, to'lov, maqsad)" })),
+      h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn ghost danger", type: "button", text: "Uzish", onclick: async () => { try { await api("DELETE", "/profile/telegram"); await redraw(); } catch (e) { fail(e); } } })));
+  } else {
+    kids.push(h("p", { class: "muted", text: "Telegram botni ulang — dars vaqti, to'lov muddati va kunlik maqsad haqida eslatmalar shu yerga keladi." }),
+      h("button", { class: "btn", type: "button", text: "Ulash kodini olish", onclick: async () => {
+        try {
+          const c = await api("POST", "/profile/telegram/code");
+          clear(box).append(card("Telegram", h("div", null, h("p", null, "1) Telegramda ", c.link ? h("a", { href: c.link, target: "_blank", rel: "noopener", text: "@" + c.bot }) : h("strong", { text: "@" + (c.bot || "bot") }), " ni oching."),
+            h("p", null, "2) Unga yuboring: ", h("code", { text: "/start " + c.code })), h("p", { class: "muted", text: `Kod ${c.expires_minutes} daqiqa amal qiladi.` }),
+            h("button", { class: "btn ghost", type: "button", text: "Ulandi, tekshirish", onclick: redraw }))));
+        } catch (e) { fail(e); }
+      } }));
+  }
+  box.append(card("Telegram", h("div", null, kids)));
+  return box;
+}
+
+/* Ko'rinish: yengil rejim va katta shrift (qurilma sekin bo'lsa yoki ko'rish qiyin bo'lsa) */
+function appearanceCard() {
+  const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+  const lite = h("input", { type: "checkbox", checked: get("bam_lite") === "1" }), big = h("input", { type: "checkbox", checked: get("bam_big") === "1" });
+  lite.addEventListener("change", () => { set("bam_lite", lite.checked ? "1" : "0"); document.documentElement.classList.toggle("lite", lite.checked); toast(lite.checked ? "Yengil rejim yoqildi." : "Yengil rejim o'chirildi.", "ok"); });
+  big.addEventListener("change", () => { set("bam_big", big.checked ? "1" : "0"); document.documentElement.classList.toggle("big-text", big.checked); });
+  return card("Ko'rinish", h("div", null,
+    h("label", { class: "inline" }, lite, h("span", { text: "Yengil rejim (tezroq ishlaydi, kamroq effekt — sekin telefon yoki internet uchun)" })),
+    h("label", { class: "inline" }, big, h("span", { text: "Katta shrift (savol va matnlar kattaroq)" }))));
+}
+
 route("/profile", async () => {
   const draw = async () => {
     const p = await api("GET", "/profile");
@@ -259,6 +303,8 @@ route("/profile", async () => {
               async () => { await api("DELETE", "/profile/avatar"); toast("Profil rasmi o'chirildi.", "ok"); await draw(); }, "danger") }) : null),
           h("p", { class: "muted small", text: "JPG, PNG yoki WebP, 2 MB gacha. Rasm reytingda ismingiz yonida ko'rinadi." })))),
       p.role === "student" ? await profileExtras() : null,
+      await telegramCard(),
+      appearanceCard(),
       card("Shaxsiy ma'lumotlar", h("dl", { class: "profile-dl" }, rows.map(([k, v]) => h("div", null, h("dt", { text: k }), h("dd", { text: v || "—" })))),
         h("p", { class: "muted small", text: canEdit ? "Ma'lumotlarni «Foydalanuvchilar» bo'limida o'zgartirasiz." : "Bu ma'lumotlar o'zgartirilmaydi. Tuzatish kerak bo'lsa Boshqaruvchi yoki Dasturchiga murojaat qiling." }))));
   };

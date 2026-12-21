@@ -18,11 +18,26 @@ def _now_dt() -> datetime:
     return datetime.now(timezone.utc)
 
 
+# Eng ko'p ishlatiladigan zaif parollar (barcha rollar uchun rad etiladi; solishtirish kichik harf, raqam/belgi bilan)
+COMMON_PASSWORDS = frozenset("""
+12345678 123456789 1234567890 12345678910 11111111 00000000 87654321 password password1 password123 passw0rd p@ssw0rd qwerty qwerty123
+qwertyuiop qwerty12 asdfghjk asdfghjkl zxcvbnm 1q2w3e4r 1q2w3e4r5t 1qaz2wsx iloveyou admin123 admin1234 administrator welcome welcome1
+letmein monkey dragon football baseball abc12345 abcd1234 123123123 123qweasd samsung uzbekistan toshkent tashkent barkamol barkamol123
+parol123 parol1234 parolparol demo12345 founder123 developer123 changeme change-me
+""".split())
+
+
 def _check_password_policy(pw: str, cfg: Settings, role: str = "student") -> None:
-    """Boshqaruvchi/Dasturchi parollari uzunroq (kamida 12); o'quvchi va ustoz uchun admin tayinlaydigan oddiy parol (kamida cfg.min_password_len)."""
+    """Boshqaruvchi/Dasturchi parollari uzunroq (kamida 12); o'quvchi va ustoz uchun kamida cfg.min_password_len.
+    Hamma rollar uchun: keng tarqalgan zaif parollar (12345678, qwerty…) va bitta belgidan iborat parollar rad etiladi."""
     need_len = max(cfg.min_password_len, 12) if role in ("founder", "developer") else cfg.min_password_len
     if len(pw or "") < need_len:
         raise ServiceError(422, "weak_password", f"Parol kamida {need_len} belgidan iborat bo'lishi kerak.")
+    if role in ("founder", "developer") and (pw or "").isdigit():
+        raise ServiceError(422, "weak_password", "Boshqaruvchi/Dasturchi paroli faqat raqamlardan iborat bo'lmasligi kerak.")
+    low = (pw or "").lower()
+    if low in COMMON_PASSWORDS or len(set(low)) < 3 or low.rstrip("0123456789") in COMMON_PASSWORDS and len(low) - len(low.rstrip("0123456789")) <= 3:
+        raise ServiceError(422, "weak_password", "Bu parol juda oddiy va ko'p ishlatiladi. Boshqa, kuchliroq parol tanlang.")
 
 
 def _locked(conn, username: str, iph: str | None, cfg: Settings) -> bool:
@@ -151,10 +166,12 @@ def force_logout(conn: sqlite3.Connection, actor_id: int, user_id: int, actor_ro
 
 
 def change_password(conn: sqlite3.Connection, cfg: Settings, user_id: int, current: str, new: str) -> None:
-    _check_password_policy(new, cfg)
     user = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
     if not user or not verify_password(current or "", user["password_hash"]):
         raise ServiceError(401, "invalid_credentials", "Joriy parol noto'g'ri.")
+    _check_password_policy(new, cfg, user["role"])     # T-01: rolga mos uzunlik (Boshqaruvchi/Dasturchi uchun 12)
+    if verify_password(new or "", user["password_hash"]):
+        raise ServiceError(422, "weak_password", "Yangi parol joriy paroldan farq qilishi kerak.")
     with tx(conn):
         conn.execute("UPDATE users SET password_hash=?, must_change_password=0, updated_at=? WHERE id=?",
                      (hash_password(new), utcnow(), user_id))

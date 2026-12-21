@@ -4,7 +4,9 @@ from fastapi.concurrency import run_in_threadpool
 from ..config import Settings
 from ..deps import current_user, get_conn, settings
 from ..errors import ServiceError
-from ..services import profile
+from pydantic import BaseModel
+
+from ..services import profile, telegram
 
 router = APIRouter(prefix="/api/v1/profile", tags=["profile"])
 
@@ -31,3 +33,27 @@ async def set_avatar(request: Request, filename: str = "profil", user=Depends(cu
 @router.delete("/avatar")
 def remove_avatar(user=Depends(current_user), conn=Depends(get_conn)):
     return profile.remove_avatar(conn, user["id"])
+
+
+class TgPrefsIn(BaseModel):
+    reminders: bool
+
+
+@router.get("/telegram")
+def tg_status(user=Depends(current_user), conn=Depends(get_conn), cfg: Settings = Depends(settings)):
+    return telegram.status(conn, cfg, user["id"])
+
+
+@router.post("/telegram/code")
+def tg_code(user=Depends(current_user), conn=Depends(get_conn), cfg: Settings = Depends(settings)):
+    return telegram.create_link_code(conn, cfg, user["id"])
+
+
+@router.put("/telegram")
+def tg_prefs(body: TgPrefsIn, user=Depends(current_user), conn=Depends(get_conn)):
+    return telegram.set_reminders(conn, user["id"], body.reminders)
+
+
+@router.delete("/telegram")
+def tg_unlink(user=Depends(current_user), conn=Depends(get_conn)):
+    return telegram.unlink(conn, user["id"])

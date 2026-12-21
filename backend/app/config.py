@@ -55,6 +55,8 @@ class Settings:
     rate_login: int = _int("BAM_RATE_LOGIN", 20)       # /auth/login
     rate_upload: int = _int("BAM_RATE_UPLOAD", 30)     # /media yuklash
     max_json_bytes: int = _int("BAM_MAX_JSON_BYTES", 1_048_576)   # JSON so'rov tanasi (1 MB); fayl yuklash alohida limit bilan
+    telegram_token: str = os.environ.get("BAM_TELEGRAM_TOKEN", "")          # BotFather tokeni (bo'sh bo'lsa Telegram o'chiq)
+    telegram_bot_username: str = os.environ.get("BAM_TELEGRAM_BOT", "")      # masalan: BarkamolBot (havola uchun)
     cookie_name: str = "bam_session"
     csrf_header: str = "X-CSRF-Token"
     frontend_dir: str = os.environ.get("BAM_FRONTEND_DIR", "../frontend")

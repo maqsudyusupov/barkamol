@@ -57,6 +57,29 @@ class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
 
+/* Bir brauzerning boshqa oynasida qayta kirilsa, cookie yangi sessiyaga o'tadi, bu oynadagi CSRF token esa eskirib qoladi.
+   Token serverdan qayta olinadi (xuddi shu foydalanuvchi bo'lsa): "ok" | "other" (boshqa akkaunt) | "lost" (sessiya yo'q) | "error". */
+let _resync = null;
+function resyncSession() {
+  if (!_resync) {
+    _resync = (async () => {
+      try {
+        const res = await fetch("/api/v1/auth/me", { credentials: "same-origin", headers: { Accept: "application/json" } });
+        if (!res.ok) return "lost";
+        const me = await res.json();
+        if (!state.user || me.user.id !== state.user.id) return "other";
+        state.csrf = me.csrf_token;
+        return "ok";
+      } catch (_) { return "error"; }
+    })().finally(() => { setTimeout(() => { _resync = null; }, 0); });
+  }
+  return _resync;
+}
+async function csrfRecovery(outcome) {   // "ok" bo'lmasa: foydalanuvchiga tushunarli yo'l
+  if (outcome === "other") { toast("Boshqa oynada boshqa akkaunt bilan kirilgan. Sahifa yangilanmoqda…", "bad"); setTimeout(() => location.reload(), 1200); }
+  else if (outcome === "lost") window.dispatchEvent(new CustomEvent("session-lost", { detail: { code: "expired", message: "Sessiya tugadi. Qayta kiring." } }));
+}
+
 async function api(method, path, body, opts = {}) {
   const cacheKey = method === "GET" && CACHEABLE.some((p) => path === p || path.startsWith(p + "?")) ? path : null;
   if (cacheKey) { const hit = GET_CACHE.get(cacheKey); if (hit && Date.now() - hit.t < CACHE_TTL) return hit.v; }
@@ -77,6 +100,11 @@ async function api(method, path, body, opts = {}) {
   if (!res.ok) {
     const err = new ApiError(res.status, (data && data.error && data.error.code) || "error",
       (data && data.error && data.error.message) || "Xatolik yuz berdi.");
+    if (res.status === 403 && err.code === "csrf_failed" && !opts._retried) {   // eskirgan token: yangilab, bir marta qayta urinamiz
+      const out = await resyncSession();
+      if (out === "ok") return api(method, path, body, { ...opts, _retried: true });
+      csrfRecovery(out);
+    }
     if (res.status === 401 && !opts.quiet401) window.dispatchEvent(new CustomEvent("session-lost", { detail: { code: err.code, message: err.message } }));
     throw err;
   }
@@ -99,27 +127,29 @@ function avatarEl(url, name, size = "md", pres) {
   if (pres && pres.online && !pres.presence_hidden) return h("span", { class: "ava-wrap" }, box, h("i", { class: "pdot", title: "Onlayn" }));
   return box;
 }
-async function uploadAvatar(file) {
-  let res;
-  try {
-    res = await fetch("/api/v1/profile/avatar?" + new URLSearchParams({ filename: file.name }), { method: "POST", credentials: "same-origin", body: file,
-      headers: { "X-CSRF-Token": state.csrf || "", "Content-Type": "application/octet-stream" } });
-  } catch (_) { throw new ApiError(0, "network", "Server bilan aloqa yo'q."); }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, (data.error && data.error.code) || "error", (data.error && data.error.message) || "Rasm yuklanmadi.");
-  return data;
+async function _postFile(url, file, fallback) {
+  for (let attempt = 0; ; attempt++) {
+    let res;
+    try {
+      res = await fetch(url, { method: "POST", credentials: "same-origin", body: file,
+        headers: { "X-CSRF-Token": state.csrf || "", "Content-Type": "application/octet-stream" } });
+    } catch (_) { throw new ApiError(0, "network", "Server bilan aloqa yo'q."); }
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) return data;
+    const code = (data.error && data.error.code) || "error";
+    if (res.status === 403 && code === "csrf_failed" && attempt === 0) {
+      const out = await resyncSession();
+      if (out === "ok") continue;
+      csrfRecovery(out);
+    }
+    throw new ApiError(res.status, code, (data.error && data.error.message) || fallback);
+  }
 }
-async function uploadMedia(file, meta = {}) {
+const uploadAvatar = (file) => _postFile("/api/v1/profile/avatar?" + new URLSearchParams({ filename: file.name }), file, "Rasm yuklanmadi.");
+function uploadMedia(file, meta = {}) {
   const q = new URLSearchParams({ filename: file.name });
   for (const k of ["alt", "source", "license"]) if (meta[k]) q.set(k, meta[k]);
-  let res;
-  try {
-    res = await fetch("/api/v1/media?" + q, { method: "POST", credentials: "same-origin", body: file,
-      headers: { "X-CSRF-Token": state.csrf || "", "Content-Type": "application/octet-stream" } });
-  } catch (_) { throw new ApiError(0, "network", "Server bilan aloqa yo'q."); }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, (data.error && data.error.code) || "error", (data.error && data.error.message) || "Fayl yuklanmadi.");
-  return data;
+  return _postFile("/api/v1/media?" + q, file, "Fayl yuklanmadi.");
 }
 
 /* m: {kind,url,alt,filename}. Faqat DOM API: matn textContent orqali, manzil esa serverning o'z yo'li. */
@@ -128,7 +158,21 @@ function mediaView(m, opts = {}) {
   const cls = "media " + (opts.small ? "small" : "");
   if (m.kind === "video") return h("video", { class: cls, src: m.url, controls: true, preload: "metadata", playsinline: true, "aria-label": m.alt || m.filename || "Video" });
   if (m.kind === "pdf") return h("a", { class: "btn ghost sm", href: m.url, target: "_blank", rel: "noopener", text: "📄 " + (m.filename || "PDF") });
-  return h("img", { class: cls, src: m.url, alt: m.alt || "", loading: "lazy" });
+  const img = h("img", { class: cls + " zoomable", src: m.url, alt: m.alt || "", loading: "lazy", tabindex: "0", title: "Kattalashtirish" });
+  const open = () => zoomImage(m.url, m.alt);
+  img.addEventListener("click", open);
+  img.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  return img;
+}
+/* D-12: rasmni to'liq ekranda ochish (belgi/chizma tafsilotlari uchun); bosish yoki Esc bilan yopiladi */
+function zoomImage(url, alt) {
+  const back = h("div", { class: "zoom-back", role: "dialog", "aria-modal": "true", "aria-label": "Rasm" }, h("img", { src: url, alt: alt || "" }),
+    h("button", { class: "btn", type: "button", text: "Yopish ✕" }));
+  const close = () => { back.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  back.addEventListener("click", close); document.addEventListener("keydown", onKey);
+  document.body.append(back);
+  back.querySelector("button").focus();
 }
 const mediaGallery = (list) => (list && list.length ? h("div", { class: "gallery" }, list.map((m) => mediaView(m))) : null);
 
@@ -245,6 +289,7 @@ const statusBadge = (s) => badge(STATUS[s] || s, { published: "ok", active: "ok"
 function toast(msg, kind = "") {
   let box = $("#toasts");
   if (!box) { box = h("div", { id: "toasts", "aria-live": "polite" }); document.body.append(box); }
+  for (const old of box.children) if (old.textContent === msg) { old.remove(); break; }   // bir xil xabar ketma-ket to'planib qolmasin
   const t = h("div", { class: "toast " + kind, role: kind === "bad" ? "alert" : "status", text: msg });
   box.append(t);
   setTimeout(() => t.remove(), kind === "bad" ? 6000 : 3500);

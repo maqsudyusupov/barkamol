@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
 from ..config import Settings
-from ..deps import founder_only, get_conn, settings
-from ..services import (auth, finance, founder as svc, notify, reports, settings as sysset, structure, teacher, usage)
+from ..deps import developer_only, founder_only, get_conn, settings
+from ..services import (auth, finance, founder as svc, notify, ops, reports, settings as sysset, structure, teacher, usage)
 
 router = APIRouter(prefix="/api/v1/founder", tags=["founder"])
 
@@ -187,9 +187,15 @@ def dashboard(user=Depends(founder_only), conn=Depends(get_conn)):
 
 
 @router.get("/system/health")
-def health(user=Depends(founder_only), conn=Depends(get_conn)):
+def health(user=Depends(founder_only), conn=Depends(get_conn), cfg: Settings = Depends(settings)):
     conn.execute("SELECT 1").fetchone()
-    return {"status": "ok", "db": "ok"}
+    return ops.health_report(conn, cfg)
+
+
+@router.get("/system/errors")
+def system_errors(limit: int = Query(100, ge=1, le=500), kind: str | None = None, q: str | None = None,
+                  user=Depends(developer_only), conn=Depends(get_conn)):
+    return {"items": ops.recent_errors(conn, limit, kind, q)}
 
 
 # ---------- filial / foydalanuvchi

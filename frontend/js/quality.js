@@ -25,6 +25,7 @@
   var tier = estimate(), saved = get("bam_q"), locked = get("bam_q_lock") === "1";
   if (saved && ORDER.indexOf(saved) >= 0) tier = locked ? saved : ORDER[Math.min(ORDER.indexOf(tier), ORDER.indexOf(saved))];
   apply(tier);
+  if (get("bam_big") === "1") d.classList.add("big-text");
   window.BAM_Q = function () { return tier; };
 
   /* kadr vaqti o'lchovi: median dt */
