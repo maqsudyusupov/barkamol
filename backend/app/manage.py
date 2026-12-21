@@ -12,6 +12,8 @@ Misollar:
   python -m app.manage force-logout --username ali
   python -m app.manage check                 # ishga tushirishdan oldingi tekshiruv
   python -m app.manage media-gc [--apply]    # ishlatilmagan fayllarni tozalash
+  python -m app.manage export-content paket.zip            # kontent paketi: savollar, testlar, darslar, materiallar + media (akkauntlarsiz)
+  python -m app.manage import-content paket.zip [--force]  # paketni YANGI o'rnatishga yuklash (xizmat to'xtatilgan bo'lsin)
 """
 import argparse
 import getpass
@@ -20,7 +22,7 @@ import sys
 from .config import get_settings
 from .db import connect, init_db
 from .errors import ServiceError
-from .services import auth, founder, maintenance
+from .services import auth, content_pack, founder, maintenance
 
 
 def _founder_id(conn) -> int:
@@ -62,9 +64,22 @@ def run(argv=None) -> None:
     s = sub.add_parser("create-developer"); s.add_argument("--username", required=True); s.add_argument("--password")
     sub.add_parser("check")
     s = sub.add_parser("media-gc"); s.add_argument("--apply", action="store_true")
+    s = sub.add_parser("export-content"); s.add_argument("file")
+    s = sub.add_parser("import-content"); s.add_argument("file"); s.add_argument("--force", action="store_true")
     args = p.parse_args(argv)
 
     cfg = get_settings()
+    if args.cmd in ("export-content", "import-content"):   # akkaunt/actor kerak emas
+        try:
+            if args.cmd == "export-content":
+                r = content_pack.export_pack(cfg, args.file)
+                print(f"Tayyor: {r['path']}  {r['counts']}  media fayllar: {r['media_files']}" + (f" (topilmadi: {r['media_missing']})" if r["media_missing"] else ""))
+            else:
+                r = content_pack.import_pack(cfg, args.file, args.force)
+                print(f"Kontent yuklandi: {r['manifest']['counts']}  media nusxalandi: {r['media_copied']}")
+        except ServiceError as e:
+            sys.exit(f"Xato: {e.message}")
+        return
     conn = connect(cfg.db_path)
     init_db(conn)
     actor = _founder_id(conn)

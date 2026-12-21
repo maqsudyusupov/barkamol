@@ -1,5 +1,6 @@
 """SQLite qatlami: WAL, foreign key, tranzaksiyalar va schema (spetsifikatsiya 4.3, 5-bo'lim)."""
 import os
+import re
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -13,17 +14,68 @@ def utcnow() -> str:
 _layout_done: set[str] = set()
 
 
+# ---- Ikki baza: AKKAUNT bazasi (main: foydalanuvchilar, o'quvchilar, moliya, urinishlar, tarix) va KONTENT bazasi (`content`:
+# savollar, testlar, biletlar, darslar, materiallar, yo'l belgilari, media ro'yxati). Kontent bazasi ATTACH qilinadi, shuning uchun
+# servis kodidagi so'rovlar (JOIN lar ham) o'zgarishsiz ishlaydi: jadval nomlari ikki bazada takrorlanmaydi.
+CONTENT_TABLES = frozenset({
+    "question_categories", "questions", "test_collections", "test_questions", "exam_profiles",
+    "lessons", "materials", "ticket_sets", "ticket_questions", "road_signs", "road_sign_questions",
+    "media_assets", "media_links", "help_page",
+})
+
+_REF_RE = re.compile(r"\s+REFERENCES\s+(\w+)\s*\(\s*\w+\s*\)(?:\s+ON\s+(?:DELETE|UPDATE)\s+(?:CASCADE|SET\s+NULL|RESTRICT|NO\s+ACTION))*", re.I)
+
+
+def _side(table: str) -> str:
+    return "content" if table in CONTENT_TABLES else "main"
+
+
+def _strip_cross_refs(sql: str, side: str) -> str:
+    """Boshqa bazadagi jadvalga FOREIGN KEY (SQLite bazalar orasida ishlamaydi) olib tashlanadi; mantiqiy bog'lanish qoladi."""
+    return _REF_RE.sub(lambda m: "" if _side(m.group(1)) != side else m.group(0), sql)
+
+
+def _route(script: str) -> str:
+    """Schema matnini ikki bazaga yo'naltiradi: kontent jadvallariga `content.` old qo'shimchasi, bazalararo FK olib tashlanadi."""
+    script = re.sub(r"--[^\n]*", "", script)
+    out = []
+    for stmt in script.split(";"):
+        st = stmt.strip()
+        if not st:
+            continue
+        m = re.match(r"(CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+)(\w+)", st, re.I)
+        mi = re.match(r"(CREATE\s+(?:UNIQUE\s+)?INDEX\s+IF\s+NOT\s+EXISTS\s+)(\w+)(\s+ON\s+)(\w+)", st, re.I)
+        if m:
+            side = _side(m.group(2))
+            st = _strip_cross_refs(st, side)
+            if side == "content":
+                st = m.group(1) + "content." + st[len(m.group(1)):]
+        elif mi:
+            if _side(mi.group(4)) == "content":
+                st = mi.group(1) + "content." + st[len(mi.group(1)):]
+        else:
+            raise RuntimeError(f"Schema: noma'lum ibora: {st[:60]}")
+        out.append(st + ";")
+    return "\n".join(out)
+
+
 def connect(path: str) -> sqlite3.Connection:
+    from .config import DEFAULT_DB, content_path_for
+    cpath = content_path_for(path)
     if path != ":memory:" and path not in _layout_done:      # papka tekshiruvi/ko'chirish faqat bir marta (har so'rovda disk so'rovi kerak emas)
-        from .config import DEFAULT_DB, ensure_data_layout
+        from .config import ensure_data_layout
         if os.path.abspath(path) == DEFAULT_DB:
             ensure_data_layout()
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        os.makedirs(os.path.dirname(os.path.abspath(cpath)), exist_ok=True)
         _layout_done.add(path)
     conn = sqlite3.connect(path, isolation_level=None, timeout=10, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    conn.execute("ATTACH DATABASE ? AS content", (cpath,))
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA content.journal_mode=WAL")
+    conn.execute("PRAGMA content.synchronous=NORMAL")
     conn.execute("PRAGMA busy_timeout=10000")
     conn.execute("PRAGMA synchronous=NORMAL")
     conn.execute("PRAGMA temp_store=MEMORY")
@@ -781,12 +833,78 @@ CREATE INDEX IF NOT EXISTS ix_usage_user ON usage_daily(user_id, day);
 """
 
 
+def _legacy_split(conn: sqlite3.Connection) -> None:
+    """2.8.x va eski bitta bazadan: kontent jadvallari `content` bazasiga ko'chiriladi, akkaunt bazasidan olib tashlanadi,
+    bazalararo FOREIGN KEY lar olib tashlanadi. Boshlashdan oldin to'liq zaxira nusxa yoziladi. Bir martalik va qayta ishga tushirishga chidamli."""
+    main_tables = {r[0] for r in conn.execute("SELECT name FROM main.sqlite_master WHERE type='table'")}
+    moving = sorted(CONTENT_TABLES & main_tables)
+    if not moving:
+        return
+    row = conn.execute("PRAGMA database_list").fetchall()
+    main_file = next((r[2] for r in row if r[1] == "main"), "")
+    if main_file:   # zaxira: <baza>.pre-split.bak
+        bak = main_file + ".pre-split.bak"
+        if not os.path.exists(bak):
+            dst = sqlite3.connect(bak)
+            try:
+                conn.backup(dst)
+            finally:
+                dst.close()
+    conn.execute("PRAGMA foreign_keys=OFF")
+    try:
+        for t in moving:
+            sql = conn.execute("SELECT sql FROM main.sqlite_master WHERE type='table' AND name=?", (t,)).fetchone()[0]
+            sql = _strip_cross_refs(sql, "content")
+            sql = re.sub(r'^CREATE\s+TABLE\s+"?(\w+)"?', lambda m: f"CREATE TABLE IF NOT EXISTS content.{m.group(1)}", sql, count=1, flags=re.I)
+            idx = [r[0] for r in conn.execute("SELECT sql FROM main.sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL", (t,))]
+            seq = conn.execute("SELECT seq FROM main.sqlite_sequence WHERE name=?", (t,)).fetchone() if "sqlite_sequence" in {
+                r[0] for r in conn.execute("SELECT name FROM main.sqlite_master")} else None
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute(sql)
+                have = conn.execute(f"SELECT COUNT(*) FROM content.{t}").fetchone()[0]
+                if not have:
+                    cols = ",".join(r[1] for r in conn.execute(f"PRAGMA main.table_info({t})"))
+                    conn.execute(f"INSERT INTO content.{t}({cols}) SELECT {cols} FROM main.{t}")
+                for isql in idx:
+                    isql = re.sub(r"^(CREATE\s+(?:UNIQUE\s+)?INDEX)\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)", r"\1 IF NOT EXISTS content.\2", isql, count=1, flags=re.I)
+                    conn.execute(isql)
+                if seq:
+                    conn.execute("UPDATE content.sqlite_sequence SET seq=MAX(seq,?) WHERE name=?", (seq[0], t))
+                conn.execute(f"DROP TABLE main.{t}")
+                conn.execute("COMMIT")
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
+        # akkaunt jadvallaridagi kontentga FOREIGN KEY lar: jadvalni FK siz qayta quramiz (ma'lumot saqlanadi)
+        for (t,) in conn.execute("SELECT name FROM main.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
+            if not any(r[2] in CONTENT_TABLES for r in conn.execute(f"PRAGMA main.foreign_key_list({t})")):
+                continue
+            sql = conn.execute("SELECT sql FROM main.sqlite_master WHERE type='table' AND name=?", (t,)).fetchone()[0]
+            new_sql = _strip_cross_refs(sql, "main")
+            new_sql = re.sub(r'^CREATE\s+TABLE\s+"?(\w+)"?', f"CREATE TABLE {t}__new", new_sql, count=1, flags=re.I)
+            idx = [r[0] for r in conn.execute("SELECT sql FROM main.sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL", (t,))]
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute(f"DROP TABLE IF EXISTS {t}__new")
+                conn.execute(new_sql)
+                conn.execute(f"INSERT INTO {t}__new SELECT * FROM {t}")
+                conn.execute(f"DROP TABLE {t}")
+                conn.execute(f"ALTER TABLE {t}__new RENAME TO {t}")
+                for isql in idx:
+                    conn.execute(isql)
+                conn.execute("COMMIT")
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
+    finally:
+        conn.execute("PRAGMA foreign_keys=ON")
+
+
 def init_db(conn: sqlite3.Connection) -> None:
-    conn.executescript(SCHEMA)
-    conn.executescript(SCHEMA_V9)
-    conn.executescript(SCHEMA_BATTLE)
-    conn.executescript(SCHEMA_SOCIAL)
-    conn.executescript(SCHEMA_USAGE)
+    _legacy_split(conn)
+    for sch in (SCHEMA, SCHEMA_V9, SCHEMA_BATTLE, SCHEMA_SOCIAL, SCHEMA_USAGE):
+        conn.executescript(_route(sch))
     _add_column(conn, "users", "last_seen_at", "TEXT")
     _add_column(conn, "student_learning_goals", "exam_date", "TEXT")          # o'quvchi belgilagan imtihon sanasi
     _add_column(conn, "student_mistakes", "review_stage", "INTEGER NOT NULL DEFAULT 0")   # oraliq takrorlash bosqichi
@@ -814,8 +932,8 @@ def init_db(conn: sqlite3.Connection) -> None:
     _add_column(conn, "questions", "source_ref", "TEXT")                       # masalan "2026:12:5" (2026 yil, 12-bilet, 5-savol)
     _add_column(conn, "questions", "needs_image", "INTEGER NOT NULL DEFAULT 0")  # savol rasmga tayanadi, lekin rasm hali yuklanmagan
     _add_column(conn, "ticket_sets", "number", "INTEGER")
-    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_questions_source_ref ON questions(source_ref) WHERE source_ref IS NOT NULL")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS content.ux_questions_source_ref ON questions(source_ref) WHERE source_ref IS NOT NULL")
     _add_column(conn, "materials", "blocks", "TEXT")
-    _add_column(conn, "users", "avatar_media_id", "INTEGER REFERENCES media_assets(id)")
+    _add_column(conn, "users", "avatar_media_id", "INTEGER")   # media_assets kontent bazasida: bazalararo FK yo'q
     for c in ("first_name", "last_name", "phone"):      # Boshqaruvchi/Dasturchi uchun shaxsiy ma'lumot (o'quvchi/ustoz o'z jadvalida)
         _add_column(conn, "users", c, "TEXT")

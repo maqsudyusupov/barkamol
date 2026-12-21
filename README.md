@@ -5,12 +5,12 @@
 **A modern, fast, self-hosted theory-learning platform for driving schools.**
 Practice tests, exam simulation, group management, finance and a multiplayer quiz — in a single lightweight FastAPI app.
 
-![Version](https://img.shields.io/badge/version-2.8.0-6e8efb?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.9.0-6e8efb?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![Frontend](https://img.shields.io/badge/frontend-vanilla%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Tests](https://img.shields.io/badge/tests-217%20passing-2ea44f?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-222%20passing-2ea44f?style=flat-square)
 ![UI language](https://img.shields.io/badge/UI-Uzbek%20🇺🇿-1eb53a?style=flat-square)
 
 [Screenshots](#-screenshots) · [Features](#-features) · [Quick start](#-quick-start) · [Deployment](#-deployment) · [Configuration](#-configuration) · [Security](#-security) · [Changelog](CHANGELOG.md)
@@ -151,6 +151,7 @@ All screenshots use the bundled demo data (dark theme by default; a light theme 
 - **Roles:** Developer › Founder › Teacher › Student — enforced on every endpoint.
 - **One account = one active session.**
 - **Media:** JPG/PNG/WebP (5 MB), GIF (10 MB), MP4/WebM (50 MB), PDF (20 MB). Type is detected from file **content**; SVG/HTML are rejected; deduplicated by hash.
+- **Two databases:** personal data (accounts, students, finance, attempts, usage history) lives in `accounts.db`; everything you could hand to another school (questions, tests, tickets, lessons, materials, road signs, media index) lives in `content.db`. A one-command **content pack** (`export-content` / `import-content`) lets you sell the same platform with its content to other driving schools without sharing any account data — see [DEPLOY.md §10](DEPLOY.md#10-two-databases-one-content-pack-per-school).
 - **Trash bin** for everything deletable, with role-based restore.
 - **Question bank import:** a text-format ticket importer (`python -m app.bank_import --file QUESTIONS.txt`), JSON import in the UI, and image attaching for ticket questions. No questions are bundled — bring your own, legally sourced content.
 
@@ -167,11 +168,11 @@ All screenshots use the bundled demo data (dark theme by default; a light theme 
 | Layer | Choice |
 |---|---|
 | Backend | Python 3.11+, FastAPI, Uvicorn (single worker), pure-ASGI security layer |
-| Database | SQLite in WAL mode (no external DB needed) |
+| Database | SQLite in WAL mode (no external DB needed) — **two files**: `accounts.db` (personal data) and `content.db` (tests, lessons, materials) |
 | Auth | Server-side sessions (HttpOnly cookie), Argon2id, CSRF token |
 | Frontend | Vanilla JS, HTML, CSS — no build step, no framework |
 | Deploy | Ubuntu / Debian, systemd, nginx, Let's Encrypt |
-| Tests | pytest (217 passing) |
+| Tests | pytest (222 passing) |
 
 ## 🚀 Quick start
 
@@ -231,6 +232,8 @@ python -m app.manage reset-password  --username ali --password '…'
 python -m app.manage force-logout    --username ali
 python -m app.manage check               # pre-flight check (OK / WARNING / ERROR)
 python -m app.manage media-gc [--apply]  # find / delete unused uploads
+python -m app.manage export-content pack.zip   # content pack: questions, tests, lessons, materials + media (no accounts)
+python -m app.manage import-content pack.zip   # load a pack into a fresh install
 python -m app.bank_import --file QUESTIONS.txt   # import a ticket text file (optional)
 python -m pytest                         # run the test suite
 ```
@@ -259,8 +262,9 @@ All settings are environment variables (production: `/etc/barkamol.env`, see `de
 
 | Variable | Default | Description |
 |---|---|---|
-| `BAM_DATA_DIR` | `<repo>/data` | Root for all mutable data (`db/`, `media/`, `backups/`) |
-| `BAM_DB_PATH` | `<data>/db/barkamol.db` | SQLite file (rarely needed) |
+| `BAM_DATA_DIR` | `<repo>/data` | Root for all mutable data (`accounts/`, `content/`, `media/`, `backups/`) |
+| `BAM_DB_PATH` | `<data>/accounts/accounts.db` | Accounts database (rarely needed) |
+| `BAM_CONTENT_DB_PATH` | `<data>/content/content.db` | Content database (rarely needed) |
 | `BAM_MEDIA_DIR` | `<data>/media` | Uploaded files |
 | `BAM_SESSION_TTL_MIN` | `720` | Absolute session lifetime (minutes) |
 | `BAM_SESSION_IDLE_MIN` | `120` | Idle timeout (minutes) |
@@ -296,7 +300,7 @@ barkamol/
 │  │  ├─ routers/     auth, founder, content, teacher, student, battles, social,
 │  │  │               profile, notifications, media, site
 │  │  └─ services/    business logic (auth, finance, exam, battles, assignments, usage, …)
-│  └─ tests/          217 tests (service level + security)
+│  └─ tests/          222 tests (service level + security)
 ├─ frontend/
 │  ├─ index.html  app.html  404.html
 │  ├─ css/            tokens.css  glass.css  landing.css  app.css
@@ -305,6 +309,9 @@ barkamol/
 ├─ docs/screenshots/  README images
 ├─ scripts/           loadtest.py
 ├─ data/              runtime data (git-ignored)
+│  ├─ accounts/       accounts.db  — personal data (never share)
+│  ├─ content/        content.db   — tests, lessons, materials (can be handed over as a pack)
+│  └─ media/          uploaded files
 ├─ DEPLOY.md  SECURITY.md  CHANGELOG.md  CONTRIBUTING.md
 └─ setup.bat  run.bat  requirements.txt
 ```

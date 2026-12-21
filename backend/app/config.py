@@ -13,8 +13,28 @@ def _int(name: str, default: int) -> int:
 # shu yerdagi `data/` papkasida turadi: kod yangilanganda tegilmaydi, zaxira va boshqa serverga ko'chirish bitta papka bilan bajariladi.
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA_DIR = os.path.abspath(os.environ.get("BAM_DATA_DIR") or os.path.join(ROOT_DIR, "data"))
-DEFAULT_DB = os.path.join(DATA_DIR, "db", "barkamol.db")
+# Ikki alohida baza (har biri o'z papkasida):
+#   data/accounts/accounts.db — akkauntlar, o'quvchilar, guruhlar, moliya, urinishlar, foydalanish tarixi (shaxsiy ma'lumotlar)
+#   data/content/content.db   — savollar, testlar, biletlar, darslar, materiallar, yo'l belgilari, media ro'yxati (maktabga topshiriladigan kontent)
+DEFAULT_DB = os.path.join(DATA_DIR, "accounts", "accounts.db")
+DEFAULT_CONTENT_DB = os.path.join(DATA_DIR, "content", "content.db")
+LEGACY_DB = os.path.join(DATA_DIR, "db", "barkamol.db")   # 2.8.x gacha bitta baza
 DEFAULT_MEDIA = os.path.join(DATA_DIR, "media")
+
+
+def content_path_for(db_path: str) -> str:
+    """Akkaunt bazasi yo'liga mos kontent bazasi yo'li. Standart joylashuvda data/content/content.db; BAM_CONTENT_DB_PATH bilan
+    o'zgartiriladi; boshqa yo'l (masalan, testlarda) uchun yoniga `<nom>.content.db` qo'yiladi."""
+    if db_path == ":memory:":
+        return ":memory:"
+    env = os.environ.get("BAM_CONTENT_DB_PATH")
+    ap = os.path.abspath(db_path)
+    if env and ap == os.path.abspath(os.environ.get("BAM_DB_PATH") or DEFAULT_DB):
+        return os.path.abspath(env)
+    if ap == DEFAULT_DB:
+        return DEFAULT_CONTENT_DB
+    base, ext = os.path.splitext(ap)
+    return f"{base}.content{ext or '.db'}"
 
 
 @dataclass(frozen=True)
@@ -39,6 +59,10 @@ class Settings:
     csrf_header: str = "X-CSRF-Token"
     frontend_dir: str = os.environ.get("BAM_FRONTEND_DIR", "../frontend")
 
+    @property
+    def content_db_path(self) -> str:
+        return content_path_for(self.db_path)
+
 
 def get_settings() -> Settings:
     return Settings()
@@ -49,7 +73,13 @@ def ensure_data_layout() -> None:
     va fayllarni BIR MARTA, faqat yangi joyda baza hali yo'q bo'lsa ko'chiradi (hech narsa o'chirilmaydi, faqat ko'chiriladi)."""
     import shutil
     os.makedirs(os.path.dirname(DEFAULT_DB), exist_ok=True)
+    os.makedirs(os.path.dirname(DEFAULT_CONTENT_DB), exist_ok=True)
     os.makedirs(DEFAULT_MEDIA, exist_ok=True)
+    # 2.8.x: data/db/barkamol.db -> data/accounts/accounts.db (kontent keyin init_db da content.db ga ajratiladi)
+    if os.path.isfile(LEGACY_DB) and not os.path.exists(DEFAULT_DB):
+        for suf in ("", "-wal", "-shm"):
+            if os.path.exists(LEGACY_DB + suf):
+                shutil.move(LEGACY_DB + suf, DEFAULT_DB + suf)
     legacy = os.path.join(ROOT_DIR, "backend", "data")
     old_db = os.path.join(legacy, "barkamol.db")
     if os.path.isfile(old_db) and not os.path.exists(DEFAULT_DB):

@@ -83,7 +83,8 @@ def test_teacher_sees_time_in_overview_and_group_list(tw):
 
 def test_data_layout_defaults():
     from app import config
-    assert config.DEFAULT_DB.endswith(os.path.join("data", "db", "barkamol.db"))
+    assert config.DEFAULT_DB.endswith(os.path.join("data", "accounts", "accounts.db"))
+    assert config.DEFAULT_CONTENT_DB.endswith(os.path.join("data", "content", "content.db"))
     assert config.DEFAULT_MEDIA.endswith(os.path.join("data", "media"))
     assert os.path.basename(os.path.dirname(config.DATA_DIR)) != "backend" or os.environ.get("BAM_DATA_DIR")
 
@@ -94,15 +95,17 @@ def test_legacy_data_is_moved_once(tmp_path, monkeypatch):
     (root / "backend" / "data" / "barkamol.db").write_bytes(b"DB")
     (root / "backend" / "data" / "media" / "a.png").write_bytes(b"IMG")
     monkeypatch.setattr(config, "ROOT_DIR", str(root))
-    monkeypatch.setattr(config, "DEFAULT_DB", str(root / "data" / "db" / "barkamol.db"))
+    monkeypatch.setattr(config, "DEFAULT_DB", str(root / "data" / "accounts" / "accounts.db"))
+    monkeypatch.setattr(config, "DEFAULT_CONTENT_DB", str(root / "data" / "content" / "content.db"))
+    monkeypatch.setattr(config, "LEGACY_DB", str(root / "data" / "db" / "barkamol.db"))
     monkeypatch.setattr(config, "DEFAULT_MEDIA", str(root / "data" / "media"))
     config.ensure_data_layout()
-    assert (root / "data" / "db" / "barkamol.db").read_bytes() == b"DB"
+    assert (root / "data" / "accounts" / "accounts.db").read_bytes() == b"DB"
     assert (root / "data" / "media" / "a.png").read_bytes() == b"IMG"
     assert not (root / "backend" / "data" / "barkamol.db").exists()
     (root / "backend" / "data").mkdir(exist_ok=True); (root / "backend" / "data" / "barkamol.db").write_bytes(b"OTHER")
     config.ensure_data_layout()                                                            # yangi baza bor: ustiga yozilmaydi
-    assert (root / "data" / "db" / "barkamol.db").read_bytes() == b"DB"
+    assert (root / "data" / "accounts" / "accounts.db").read_bytes() == b"DB"
 
 
 def test_app_bypasses_framework_telemetry():

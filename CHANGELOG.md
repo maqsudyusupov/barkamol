@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.9.0] — 2026-12-21
+### Changed
+- **Two databases.** Personal data (users, students, groups, finance, attempts, mistakes, XP, friends, battles, audit log, usage history, assignments) now lives in `data/accounts/accounts.db`; reusable content (question bank, tests, tickets, exam profiles, lessons, materials, road signs, help page, media index) lives in `data/content/content.db`. The content database is attached to the same connection, so service code and joins are unchanged; cross-database foreign keys were removed (links are logical).
+- Data folder layout: `data/accounts/`, `data/content/`, `data/media/`, `data/backups/{accounts,content,media}/`. New setting `BAM_CONTENT_DB_PATH`.
+- `backup.sh`, `export-data.sh`, `import-data.sh`, `update.sh`, `install.sh` handle both files (old single-DB archives are still accepted).
+### Added
+- **Content packs:** `python -m app.manage export-content pack.zip` / `import-content pack.zip [--force]` — content database + media files, with account traces (author ids, avatars, announcement images) stripped. Lets the same platform and content be sold to other driving schools.
+- **Automatic migration** of existing installs (2.8.x and older): content tables are moved to `content.db` on first start; a full copy is kept as `accounts.db.pre-split.bak`.
+- Tests for the split, the migration from a legacy single-file database and the content pack round trip (222 total).
+
 ## [2.8.0] — 2026-12-21
 ### Added
 - **Exam date and study plan:** students set an exam date (Analytics → Goals); the dashboard shows days left and a recommended daily question count based on unseen questions, active mistakes and due reviews. Advisory only — goals and scoring are not changed.

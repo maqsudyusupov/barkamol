@@ -58,6 +58,7 @@ Defaults are deliberately generous for a classroom or school Wi-Fi where many st
 
 - Uploaded images are not re-encoded (no Pillow: extra dependency and CPU). Content is verified by magic bytes and only trusted roles can upload.
 - No JWT: server-side sessions are easy to revoke and need no signing key.
+- Personal data is isolated in `data/accounts/accounts.db`; the content database (`content.db`) and the content pack contain no accounts, password hashes, avatars or author ids, so they can be given to other schools. Never share `accounts.db` or `data/backups/accounts/`.
 - SQLite instead of PostgreSQL: single-node by design; run **one** uvicorn worker.
 - The in-RAM rate limiter is per process (fine for a single worker).
 - The Argon2 rehash path, nginx and systemd units are not covered by unit tests; verify on a staging server after changes.

@@ -94,8 +94,9 @@ Since v2.3.0 the session cookie's `Secure` flag is set **automatically** when th
 |---|---|
 | `/opt/barkamol/current` | symlink to the active release; `/opt/barkamol/releases/` keeps the last 5 |
 | `/opt/barkamol/venv` | Python virtualenv |
-| `/opt/barkamol/data/db/barkamol.db` | SQLite database (WAL) |
-| `/opt/barkamol/data/media` | uploaded images / video / PDF |
+| `/opt/barkamol/data/accounts/accounts.db` | **accounts database** — users, students, groups, finance, attempts, usage history (personal data) |
+| `/opt/barkamol/data/content/content.db` | **content database** — questions, tests, tickets, lessons, materials, road signs, media index |
+| `/opt/barkamol/data/media` | uploaded images / video / PDF (content files and profile avatars) |
 | `/opt/barkamol/data/backups` | backups |
 | `/etc/barkamol.env` | configuration (untouched by updates) |
 | `/etc/nginx/sites-available/barkamol` | nginx site |
@@ -119,14 +120,17 @@ cd /opt/barkamol/current/backend && \
 
 ```bash
 systemctl stop barkamol
-cp /opt/barkamol/data/backups/db/barkamol-YYYY-MM-DD.db /opt/barkamol/data/db/barkamol.db
-chown barkamol:barkamol /opt/barkamol/data/db/barkamol.db
+B=/opt/barkamol/data/backups
+cp $B/accounts/accounts-YYYY-MM-DD.db /opt/barkamol/data/accounts/accounts.db     # accounts only, or…
+cp $B/content/content-YYYY-MM-DD.db   /opt/barkamol/data/content/content.db       # …content only (the two are independent files)
+chown -R barkamol:barkamol /opt/barkamol/data
+rm -f /opt/barkamol/data/*/*.db-wal /opt/barkamol/data/*/*.db-shm
 systemctl start barkamol
 ```
 
 ## 9. Data folder: backup and migration
 
-All mutable data lives in **one folder**, `/opt/barkamol/data/` (`db/`, `media/`, `backups/`). Code is separate, so replacing code never endangers the database or uploads.
+All mutable data lives in **one folder**, `/opt/barkamol/data/` (`accounts/`, `content/`, `media/`, `backups/`). Code is separate, so replacing code never endangers the database or uploads.
 
 - **Full export archive:** `sudo barkamol-export` → `/root/barkamol-data-DATE.tar.gz` (consistent snapshot while the site is running).
 - **New server:** run `install.sh`, copy the archive over, then `sudo barkamol-import /root/barkamol-data-DATE.tar.gz`. Existing data is preserved under `data/backups/before-import-*`.
@@ -165,3 +169,34 @@ Never commit `/etc/barkamol.env`, database files or backups.
 | `413` on upload | Respect type limits (images 5 MB, GIF 10, PDF 20, video 50); nginx allows 60 MB |
 | Certbot fails | Check the A record points at the server and port 80 is open |
 | Locked-out account | `python -m app.manage force-logout --username …` or `reset-password` |
+
+## 10. Two databases, one content pack per school
+
+Since 2.9.0 the data is split into two SQLite files so that a school's *content* can be sold or moved without touching anyone's *personal* data:
+
+| File | Holds | Share with other schools? |
+|---|---|---|
+| `data/accounts/accounts.db` | users, students, teachers, groups, enrollments, payments, attempts, mistakes, XP, friends, battles, audit log, usage history, assignments, progress | **Never** |
+| `data/content/content.db` | question bank and categories, tests, tickets, exam profiles, lessons, materials, road signs, help page, media index | Yes (via a content pack) |
+
+Both files are opened by one connection (`ATTACH`), so queries and joins work unchanged. There are no foreign keys across the two files; links (e.g. an attempt's `question_id`) are logical.
+
+**Selling / installing content for another school**
+
+```bash
+# on your server — builds a zip with content.db + media files, WITHOUT accounts, avatars or author ids
+cd /opt/barkamol/current/backend && sudo -u barkamol env $(grep -v '^#' /etc/barkamol.env | xargs) \
+  /opt/barkamol/venv/bin/python -m app.manage export-content /root/content-pack.zip
+
+# on the customer's fresh install (service stopped): load the pack
+systemctl stop barkamol
+sudo -u barkamol env $(grep -v '^#' /etc/barkamol.env | xargs) \
+  /opt/barkamol/venv/bin/python -m app.manage import-content /root/content-pack.zip
+systemctl start barkamol
+```
+
+`import-content` replaces the content database (the previous one is saved next to it as `*.before-import-*.bak`) and refuses to run if the accounts database already has attempts or assignments, unless `--force` is given. Each school keeps its own `accounts.db`; the content pack is the only thing you hand over.
+
+**Upgrading from 2.8.x or older (single database):** nothing to do. On the first start the content tables are moved into `content.db`, cross-database foreign keys are dropped, and a full copy of the old database is kept as `accounts.db.pre-split.bak`. `update.sh` backs up both files and tests the migration on a copy before switching.
+
+*Note:* SQLite commits each file separately in WAL mode, so a power cut at the exact moment of a write that touches both files could in theory leave them one step apart. Daily backups (both files) cover this.

@@ -23,7 +23,11 @@ if [ -f "$OLD/barkamol.db" ] && [ ! -f "$DATA/db/barkamol.db" ]; then
   chown -R barkamol:barkamol "$DATA"; echo "      Eski papka: $OLD (media.eski ichida nusxa qoldi; ishonch hosil qilgach o'chirishingiz mumkin)"
 fi
 BK="$DATA/backups"
-DB=$(grep -E '^BAM_DB_PATH=' "$ENVF" | cut -d= -f2- || true); DB="${DB:-$DATA/db/barkamol.db}"
+# Ikki baza: akkaunt (accounts.db) va kontent (content.db). 2.8.x dan yangilashda faqat eski bitta baza bo'ladi (data/db/barkamol.db) —
+# u yangi versiya birinchi ishga tushganda o'zi ikkiga ajratiladi (to'liq zaxira bilan).
+DB=$(grep -E '^BAM_DB_PATH=' "$ENVF" | cut -d= -f2- || true)
+if [ -z "$DB" ]; then if [ -f "$DATA/accounts/accounts.db" ]; then DB="$DATA/accounts/accounts.db"; else DB="$DATA/db/barkamol.db"; fi; fi
+CDB=$(grep -E '^BAM_CONTENT_DB_PATH=' "$ENVF" | cut -d= -f2- || true); CDB="${CDB:-$DATA/content/content.db}"
 TS=$(date +%Y%m%d-%H%M%S); NEW="$APP/releases/$TS"; PREV="$(readlink -f "$APP/current")"; TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -37,8 +41,9 @@ echo "      Hozirgi versiya: $OLDV  →  yangi: $NEWV"
 if [ "$NEWV" = "$OLDV" ] && [ $FORCE = 0 ]; then echo "Versiya bir xil. Baribir yangilash uchun --force qo'shing."; exit 1; fi
 
 echo "[2/6] Baza zaxiralanmoqda…"
-mkdir -p "$BK"; PRE="$BK/pre-update-$TS.db"; chown barkamol:barkamol "$BK" 2>/dev/null || true
+mkdir -p "$BK"; PRE="$BK/pre-update-$TS.db"; PREC="$BK/pre-update-$TS.content.db"; chown barkamol:barkamol "$BK" 2>/dev/null || true
 sqlite3 "$DB" ".backup '$PRE'"; echo "      $PRE"
+if [ -f "$CDB" ]; then sqlite3 "$CDB" ".backup '$PREC'"; echo "      $PREC"; fi
 
 echo "[3/6] Kod joylanmoqda…"
 mkdir -p "$NEW"; cp -a "$SRC/." "$NEW/"; rm -rf "$NEW/data"      # kod ichidagi data/ ishlatilmaydi: haqiqiy ma'lumot $DATA da
@@ -50,7 +55,8 @@ fi
 
 echo "[4/6] Yangi kod bazaning nusxasida sinab ko'rilmoqda (haqiqiy baza tegilmaydi)…"
 COPY="$TMP/test.db"; cp "$PRE" "$COPY"; chmod 644 "$COPY"
-if ! (cd "$NEW/backend" && env $(grep -v '^#' "$ENVF" | xargs) BAM_DB_PATH="$COPY" \
+CCOPY="$TMP/test.content.db"; [ -f "$PREC" ] && cp "$PREC" "$CCOPY" && chmod 644 "$CCOPY"
+if ! (cd "$NEW/backend" && env $(grep -v '^#' "$ENVF" | xargs) BAM_DB_PATH="$COPY" BAM_CONTENT_DB_PATH="$CCOPY" \
       "$APP/venv/bin/python" -c "from app.db import connect, init_db; c=connect('$COPY'); init_db(c); assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok'; print('      migratsiya OK')"); then
   echo "XATO: yangi versiya bazaga mos kelmadi. Yangilanish BEKOR qilindi, sayt eski holatda ishlayapti."; rm -rf "$NEW"; exit 1
 fi
