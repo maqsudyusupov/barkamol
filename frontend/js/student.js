@@ -188,7 +188,8 @@ route("/run/:id", async ({ id }, onLeave) => {
   root.append(h("div", { class: "exam-head" },
     h("div", { class: "exam-line" }, h("div", null, h("span", { class: "muted", text: kindLabel(data) + " · " }), numEl),
       data.remaining_seconds != null ? h("span", { class: "timer-wrap", role: "timer" }, h("span", { class: "timer-ic", "aria-hidden": "true", text: "⏱" }), timerEl) : null),
-    h("div", { class: "pbar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(data.total) }, bar)), nav, body, foot);
+    h("div", { class: "pbar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(data.total) }, bar)), body, nav, foot);
+  root.classList.add("exam");
   const pbar = root.querySelector(".pbar");
   const sr = h("div", { class: "sr-only", role: "status", "aria-live": "polite" });   // taymer: ekran o'qigichga har daqiqada
   root.append(sr);
@@ -283,8 +284,10 @@ route("/run/:id", async ({ id }, onLeave) => {
     const Lq = locQ(q);
     clear(body).append(
       langBar(q, draw),
-      h("p", { class: "qtext", text: Lq.text }), mediaView(q.media),
-      q.needs_image ? h("div", { class: "explain bad", role: "note", text: "Bu savolning rasmi hali yuklanmagan — ma'muriyat uni qo'shgach savol to'liq ko'rinadi. Hozircha javobni taxmin qilib belgilashingiz mumkin." }) : null,
+      h("p", { class: "qtext", text: Lq.text }),
+      h("div", { class: "ex-grid" + (q.media || q.needs_image ? "" : " nomedia") },
+      h("div", { class: "ex-media" }, mediaView(q.media),
+      q.needs_image ? h("div", { class: "explain bad", role: "note", text: "Bu savolning rasmi hali yuklanmagan — ma'muriyat uni qo'shgach savol to'liq ko'rinadi. Hozircha javobni taxmin qilib belgilashingiz mumkin." }) : null), h("div", { class: "ex-left" },
       h("div", { class: "opts", role: q.multi ? "group" : "radiogroup", "aria-label": "Javob variantlari" }, Lq.options.map((o, i) => {
         const isSel = sel.has(o.key), isRight = locked && q.correct.includes(o.key);
         const cls = ["opt", q.multi ? "multi" : "", isSel ? "sel" : "", isRight ? "right" : "", locked && isSel && !isRight ? "wrong" : ""].join(" ");
@@ -294,7 +297,7 @@ route("/run/:id", async ({ id }, onLeave) => {
       !locked && !q.multi ? h("p", { class: "kbd-hint muted", "aria-hidden": "true", text: "Klaviatura: 1–4 yoki A–D — javob · ← → — savollar · Enter — keyingi" }) : null,
       locked ? h("div", { class: "explain " + (q.is_correct ? "ok" : "bad"), role: "status" }, h("strong", { text: q.is_correct ? "To'g'ri! " : "Noto'g'ri. " }),
         q.is_correct ? "" : `To'g'ri javob: ${Lq.options.filter((o) => q.correct.includes(o.key)).map((o) => o.text).join(", ")}. `, Lq.explanation || "") : null,
-      locked && !q.is_correct ? optionNotes(q.options, q.option_notes, q.selected, q.correct) : null);
+      locked && !q.is_correct ? optionNotes(q.options, q.option_notes, q.selected, q.correct) : null)));
     const last = idx === data.total - 1;
     clear(foot).append(
       h("button", { class: "btn ghost" + (saved.has(q.question_id) ? " on" : ""), type: "button", "aria-pressed": saved.has(q.question_id), text: saved.has(q.question_id) ? "★ Saqlangan" : "☆ Saqlash", onclick: () => toggleSave(q) }),
