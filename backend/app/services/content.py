@@ -8,7 +8,7 @@ import sqlite3
 
 from ..db import tx, utcnow
 from ..errors import ServiceError
-from . import blocks as blocks_svc
+from . import i18n as i18n_svc, blocks as blocks_svc
 from . import richtext, audit, media as media_svc, notify
 from . import settings as sysset
 from .common import like_escape, need, normalize_uz, page, parse_dt
@@ -60,6 +60,7 @@ def validate_question(content: dict, conn=None) -> dict:
     return {"text": text, "options": clean, "correct": correct,
             "explanation": str(content.get("explanation") or "").strip(),
             "option_notes": notes,
+            "i18n": i18n_svc.clean(content.get("i18n"), len(clean)),
             "media": _question_media(conn, content.get("media")),
             "reference": (str(content.get("reference") or "").strip()[:300]) or None}
 
@@ -76,6 +77,7 @@ def _q_row(r, include_correct=True) -> dict:
          "media": c.get("media")}
     if include_correct:
         d["correct"] = c["correct"]; d["explanation"] = c.get("explanation", ""); d["option_notes"] = c.get("option_notes") or {}
+        d["i18n"] = c.get("i18n") or {}
     return d
 
 
@@ -128,6 +130,10 @@ def update_question(conn, actor_id: int, role: str, qid: int, content: dict | No
             need(r["created_by"] == actor_id, 403, "forbidden", "Faqat o'zingiz yaratgan savolni tahrirlay olasiz.")
             need(r["status"] in ("draft", "pending"), 409, "conflict", "Nashr qilingan savolni faqat Boshqaruvchi tahrirlaydi.")
         clean = validate_question(content, conn) if content is not None else json.loads(r["content"])
+        if content is not None and "i18n" not in content:       # muharrir tarjimalarni yubormaydi: variantlar soni o'zgarmagan bo'lsa saqlanadi
+            old = json.loads(r["content"]).get("i18n") or {}
+            if old and all(len(v["options"]) == len(clean["options"]) for v in old.values()):
+                clean["i18n"] = old
         new_status = r["status"]
         if r["status"] == "pending":
             new_status = "draft"

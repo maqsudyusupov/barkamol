@@ -79,7 +79,7 @@ def mistakes(conn, student_id: int, status: str = "active", limit=50, offset=0) 
         c = json.loads(r["content"])
         rows.append({"question_id": r["question_id"], "text": c["text"], "media": c.get("media"), "topic": r["topic"],
                      "difficulty": r["difficulty"], "wrong_count": r["wrong_count"], "last_wrong_at": r["last_wrong_at"],
-                     "consecutive_correct": r["consecutive_correct"], "needed": MASTERED_AFTER,
+                     "consecutive_correct": r["consecutive_correct"], "needed": MASTERED_AFTER, "i18n": ({k: {"text": v["text"]} for k, v in (c.get("i18n") or {}).items()} or None),
                      "available": r["qstatus"] == "published"})
     cnt = {s: conn.execute("SELECT COUNT(*) FROM student_mistakes WHERE student_id=? AND status=?", (student_id, s)).fetchone()[0]
            for s in ("active", "mastered")}
@@ -96,7 +96,7 @@ def explain_mistake(conn, student_id: int, qid: int) -> dict:
     lessons = [dict(x) for x in conn.execute("SELECT id,title FROM lessons WHERE status='published' AND deleted_at IS NULL AND category=? ORDER BY id LIMIT 3", (r["topic"],))] if r["topic"] else []
     return {"question_id": qid, "text": c["text"], "media": c.get("media"), "options": c["options"], "correct": c["correct"],
             "explanation": c.get("explanation", ""), "option_notes": c.get("option_notes") or {}, "reference": c.get("reference"),
-            "topic": r["topic"], "lessons": lessons}
+            "topic": r["topic"], "lessons": lessons, "i18n": (c.get("i18n") or None)}
 
 
 def get_goals(conn, student_id: int) -> dict:
@@ -324,8 +324,9 @@ def list_bookmarks(conn, student_id: int) -> dict:
             "SELECT b.question_id,b.note,b.created_at,q.content,COALESCE(c.name,'Toifasiz') AS topic FROM student_bookmarks b "
             "JOIN questions q ON q.id=b.question_id LEFT JOIN question_categories c ON c.id=q.category_id "
             "WHERE b.student_id=? AND q.status='published' ORDER BY b.created_at DESC", (student_id,)):
-        items.append({"question_id": r["question_id"], "text": json.loads(r["content"])["text"], "topic": r["topic"],
-                      "note": r["note"], "created_at": r["created_at"]})
+        cj = json.loads(r["content"])
+        items.append({"question_id": r["question_id"], "text": cj["text"], "topic": r["topic"],
+                      "i18n": ({k: {"text": v["text"]} for k, v in (cj.get("i18n") or {}).items()} or None), "note": r["note"], "created_at": r["created_at"]})
     return {"items": items, "total": len(items)}
 
 
@@ -458,7 +459,8 @@ def list_tickets_student(conn, student_id: int) -> list[dict]:
 
 def _sign_row(conn, r, detail=False) -> dict:
     d = {"id": r["id"], "group_name": r["group_name"], "code": r["code"], "name": r["name"], "meaning": r["meaning"],
-         "status": r["status"], "media": media_svc.refs(conn, [r["media_id"]] if r["media_id"] else [])[:1] or None}
+         "status": r["status"], "media": media_svc.refs(conn, [r["media_id"]] if r["media_id"] else [])[:1] or None,
+         "i18n": json.loads(r["i18n"]) if "i18n" in r.keys() and r["i18n"] else None}
     if d["media"]:
         d["media"] = d["media"][0]
     if detail:

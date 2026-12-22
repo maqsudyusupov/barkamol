@@ -1,4 +1,5 @@
 """O-04: yo'l belgilari flashcard'lari (Leitner qutilari) va mini-test. XP bermaydi."""
+import json
 import random
 from datetime import date, timedelta
 
@@ -59,11 +60,11 @@ def quiz(conn, n: int = 10, group_name: str | None = None) -> dict:
         _rng.shuffle(others)
         opts = ([s] + (same + others)[:3])
         _rng.shuffle(opts)
-        items.append({"sign_id": s["id"], "media": s["media"], "options": [{"id": o["id"], "name": o["name"]} for o in opts]})
+        items.append({"sign_id": s["id"], "media": s["media"], "options": [{"id": o["id"], "name": o["name"], "i18n": {k: {"name": v.get("name")} for k, v in (o.get("i18n") or {}).items()} or None} for o in opts]})
     return {"items": items}
 
 
 def check(conn, sign_id: int, choice_id: int) -> dict:
     r = conn.execute("SELECT * FROM road_signs WHERE id=? AND status='published'", (sign_id,)).fetchone()
     need(r, 404, "not_found", "Belgi topilmadi.")
-    return {"correct": choice_id == sign_id, "answer": {"id": r["id"], "name": r["name"], "meaning": r["meaning"], "code": r["code"]}}
+    return {"correct": choice_id == sign_id, "answer": {"id": r["id"], "name": r["name"], "meaning": r["meaning"], "code": r["code"], "i18n": json.loads(r["i18n"]) if r["i18n"] else None}}

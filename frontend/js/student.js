@@ -264,7 +264,7 @@ route("/run/:id", async ({ id }, onLeave) => {
     busy = true;
     try {
       const r = await api("POST", `/exam/${id}/answer`, { question_id: q.question_id, selected: sel, response_time_ms: Date.now() - shownAt });
-      q.selected = sel; q.is_correct = r.is_correct; q.correct = r.correct; q.explanation = r.explanation;
+      q.selected = sel; q.is_correct = r.is_correct; q.correct = r.correct; q.explanation = r.explanation; q.option_notes = r.option_notes; q.i18n = r.i18n || q.i18n;
     } catch (e) {
       if (e.code === "time_expired" || e.code === "attempt_closed") { toast(e.message, "bad"); go(`/result/${id}`); return; }
       if (e.code === "already_answered") { const r = await api("GET", `/exam/${id}`).catch(() => null); if (r && r.questions) data = r; } else fail(e);
@@ -280,10 +280,12 @@ route("/run/:id", async ({ id }, onLeave) => {
     const q = data.questions[idx];
     const locked = q.is_correct !== undefined;
     const sel = new Set(locked ? q.selected : (pending || []));
+    const Lq = locQ(q);
     clear(body).append(
-      h("p", { class: "qtext", text: q.text }), mediaView(q.media),
+      langBar(q, draw),
+      h("p", { class: "qtext", text: Lq.text }), mediaView(q.media),
       q.needs_image ? h("div", { class: "explain bad", role: "note", text: "Bu savolning rasmi hali yuklanmagan — ma'muriyat uni qo'shgach savol to'liq ko'rinadi. Hozircha javobni taxmin qilib belgilashingiz mumkin." }) : null,
-      h("div", { class: "opts", role: q.multi ? "group" : "radiogroup", "aria-label": "Javob variantlari" }, q.options.map((o, i) => {
+      h("div", { class: "opts", role: q.multi ? "group" : "radiogroup", "aria-label": "Javob variantlari" }, Lq.options.map((o, i) => {
         const isSel = sel.has(o.key), isRight = locked && q.correct.includes(o.key);
         const cls = ["opt", q.multi ? "multi" : "", isSel ? "sel" : "", isRight ? "right" : "", locked && isSel && !isRight ? "wrong" : ""].join(" ");
         return h("button", { type: "button", class: cls, disabled: locked || busy, role: q.multi ? "checkbox" : "radio", "aria-checked": isSel, onclick: () => choose(q, o.key) },
@@ -291,7 +293,7 @@ route("/run/:id", async ({ id }, onLeave) => {
       })),
       !locked && !q.multi ? h("p", { class: "kbd-hint muted", "aria-hidden": "true", text: "Klaviatura: 1–4 yoki A–D — javob · ← → — savollar · Enter — keyingi" }) : null,
       locked ? h("div", { class: "explain " + (q.is_correct ? "ok" : "bad"), role: "status" }, h("strong", { text: q.is_correct ? "To'g'ri! " : "Noto'g'ri. " }),
-        q.is_correct ? "" : `To'g'ri javob: ${q.options.filter((o) => q.correct.includes(o.key)).map((o) => o.text).join(", ")}. `, q.explanation || "") : null,
+        q.is_correct ? "" : `To'g'ri javob: ${Lq.options.filter((o) => q.correct.includes(o.key)).map((o) => o.text).join(", ")}. `, Lq.explanation || "") : null,
       locked && !q.is_correct ? optionNotes(q.options, q.option_notes, q.selected, q.correct) : null);
     const last = idx === data.total - 1;
     clear(foot).append(
@@ -311,14 +313,20 @@ route("/run/:id", async ({ id }, onLeave) => {
 
 /* ---------- natija ---------- */
 function reviewList(review) {
-  return h("div", { class: "review" }, review.map((r) => h("div", { class: "item " + (r.is_correct ? "right" : "wrong") },
+  const box = h("div", { class: "review" });
+  const draw = () => clear(box).append(langBar(review.find((x) => x.i18n), draw), reviewItems(review));
+  draw();
+  return box;
+}
+function reviewItems(review) {
+  return h("div", null, review.map((r0) => { const L = locQ(r0), r = { ...r0, text: L.text, options: L.options, explanation: L.explanation }; return h("div", { class: "item " + (r.is_correct ? "right" : "wrong") },
     h("div", { class: "row between" }, h("strong", { text: `${r.number}. ${r.text}` }), r.is_correct ? badge("To'g'ri", "ok") : badge(r.selected.length ? "Noto'g'ri" : "Javobsiz", "bad")),
     mediaView(r.media, { small: true }),
     r.options.map((o) => h("div", { class: "rev-opt " + (r.correct.includes(o.key) ? "is-correct" : r.selected.includes(o.key) ? "is-wrong" : "") },
       (r.correct.includes(o.key) ? "✓ " : r.selected.includes(o.key) ? "✗ " : "• ") + o.text, r.selected.includes(o.key) ? h("small", { text: "  (sizning javobingiz)" }) : null)),
     r.explanation ? h("div", { class: "explain", text: r.explanation }) : null,
     r.is_correct ? null : optionNotes(r.options, r.option_notes, r.selected, r.correct),
-    state.user.role === "student" ? h("div", { class: "row", style: "margin-top:6px" }, reportBtn(r.question_id)) : null)));
+    state.user.role === "student" ? h("div", { class: "row", style: "margin-top:6px" }, reportBtn(r.question_id)) : null); }));
 }
 route("/result/:id", async ({ id }) => {
   const r = await api("GET", `/exam/${id}/result`);
@@ -424,7 +432,7 @@ route("/mistakes", async () => {
   return h("div", null, h("div", { class: "row between" }, h("h1", { text: "Xatolarim" }),
     r.active ? h("button", { class: "btn", type: "button", text: "Xatolar ustida mashq", onclick: () => startAttempt({ kind: "practice", count: 10, mistakes_only: true }) }) : null),
     card(null, h("p", { class: "muted", text: r.active ? `Qolgan xatolar: ${r.active}. Savolga ketma-ket ${need} marta to'g'ri javob bersangiz, u ro'yxatdan o'chadi.` : "" }),
-      table(["Savol", "Mavzu", "Xatolar", "Ketma-ket to'g'ri", "So'nggi xato", ""], r.items.map((m) => [h("div", null, trunc(m.text, 120), mediaView(m.media, { small: true })), m.topic, m.wrong_count,
+      table(["Savol", "Mavzu", "Xatolar", "Ketma-ket to'g'ri", "So'nggi xato", ""], r.items.map((m) => [h("div", null, trunc(locQ(m).text, 120), mediaView(m.media, { small: true })), m.topic, m.wrong_count,
         `${m.consecutive_correct} / ${m.needed}`, fmtD(m.last_wrong_at), m.available ? h("button", { class: "btn ghost sm", type: "button", text: "Izoh", onclick: () => explainMistake(m.question_id).catch(fail) }) : ""]), "Xato qolmadi — siz kuchlisiz 😎")));
 });
 
@@ -438,7 +446,7 @@ route("/saved", async () => {
   for (const it of r.items) {
     const note = h("textarea", { rows: 2, maxlength: 500, placeholder: "Shaxsiy izoh (masalan: qoidani eslab qolish usuli)…", text: it.note || "" });
     note.value = it.note || "";
-    const box = card(null, h("div", { class: "row between" }, h("strong", { text: trunc(it.text, 160) }), badge(it.topic)), note,
+    const box = card(null, h("div", { class: "row between" }, h("strong", { text: trunc(locQ(it).text, 160) }), badge(it.topic)), note,
       h("div", { class: "row", style: "margin-top:8px" },
         h("button", { class: "btn sm", type: "button", text: "Izohni saqlash", onclick: async () => { try { await api("PUT", `/student/bookmarks/${it.question_id}`, { note: note.value }); toast("Saqlandi.", "ok"); } catch (e) { fail(e); } } }),
         h("button", { class: "btn ghost sm", type: "button", text: "Olib tashlash", onclick: async () => { try { await api("DELETE", `/student/bookmarks/${it.question_id}`); box.remove(); toast("Olib tashlandi.", "ok"); } catch (e) { fail(e); } } })));
@@ -511,11 +519,11 @@ route("/signs", async () => {
   const load = async () => {
     const r = await api("GET", "/student/signs" + qs({ group_name: st.group, q: st.q }));
     if (groupSel.options.length === 1) { r.groups.forEach((g) => groupSel.append(h("option", { value: g, text: g }))); }
-    clear(box).append(r.items.length ? h("div", { class: "signs" }, r.items.map((x) => h("button", { class: "sign", type: "button", onclick: () => openSign(x.id).catch(fail) },
-      mediaView(x.media, { small: true }) || h("div", { class: "noimg", text: "🚧" }), h("strong", { text: (x.code ? x.code + " " : "") + x.name }), h("small", { class: "muted", text: x.group_name })))) : h("p", { class: "muted", text: "Belgi topilmadi." }));
+    clear(box).append(r.items.length ? h("div", { class: "signs" }, r.items.map((x0) => { const x = locSign(x0); return h("button", { class: "sign", type: "button", onclick: () => openSign(x.id).catch(fail) },
+      mediaView(x.media, { small: true }) || h("div", { class: "noimg", text: "🚧" }), h("strong", { text: (x.code ? x.code + " " : "") + x.name }), h("small", { class: "muted", text: x.group_name }))})) : h("p", { class: "muted", text: "Belgi topilmadi." }));
   };
   async function openSign(id) {
-    const d = await api("GET", `/student/signs/${id}`);
+    const d = locSign(await api("GET", `/student/signs/${id}`));
     modal(`${d.code ? d.code + " · " : ""}${d.name}`, h("div", null, mediaView(d.media), h("p", null, h("strong", { text: "Ma'nosi: " }), d.meaning),
       d.usage_note ? h("p", null, h("strong", { text: "Qo'llanilishi: " }), d.usage_note) : null,
       d.similar.length ? h("div", null, h("strong", { text: "O'xshash belgilar (farqlang):" }), h("div", { class: "gallery" }, d.similar.map((x) => h("div", { class: "thumb" }, mediaView(x.media, { small: true }), h("small", { text: x.name }))))) : null), [
@@ -523,9 +531,11 @@ route("/signs", async () => {
       ...(d.question_ids.length ? [{ label: "Shu belgi bo'yicha test", onClick: () => startAttempt({ kind: "practice", sign_id: id }) }] : []),
     ], { wide: true });
   }
+  const langSel = select([{ value: "lotin", label: "O'zbekcha (lotin)" }, { value: "krill", label: "Ўзбекча (кирилл)" }, { value: "rus", label: "Русский" }], getLang());
+  langSel.addEventListener("change", () => { setLang(langSel.value); load().catch(fail); });
   groupSel.addEventListener("change", () => { st.group = groupSel.value; load().catch(fail); });
   let t; search.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { st.q = search.value.trim(); load().catch(fail); }, 300); });
   await load();
   return h("div", null, h("h1", { text: "Yo'l belgilari" }), h("div", { class: "row", style: "margin-bottom:12px" }, h("a", { class: "btn", href: "#/signs/cards", text: "Kartochkalar" }), h("a", { class: "btn ghost", href: "#/signs/quiz", text: "Mini-test" })),
-    card(null, h("div", { class: "row" }, search, groupSel), box));
+    card(null, h("div", { class: "row" }, search, groupSel, langSel), box));
 });

@@ -289,7 +289,10 @@ function appearanceCard() {
   const lite = h("input", { type: "checkbox", checked: get("bam_lite") === "1" }), big = h("input", { type: "checkbox", checked: get("bam_big") === "1" });
   lite.addEventListener("change", () => { set("bam_lite", lite.checked ? "1" : "0"); document.documentElement.classList.toggle("lite", lite.checked); toast(lite.checked ? "Yengil rejim yoqildi." : "Yengil rejim o'chirildi.", "ok"); });
   big.addEventListener("change", () => { set("bam_big", big.checked ? "1" : "0"); document.documentElement.classList.toggle("big-text", big.checked); });
+  const lang = typeof getLang === "function" ? select([{ value: "lotin", label: "O'zbekcha (lotin)" }, { value: "krill", label: "Ўзбекча (кирилл)" }, { value: "rus", label: "Русский" }], getLang()) : null;
+  if (lang) lang.addEventListener("change", () => { setLang(lang.value); toast("Til saqlandi. Tarjimasi bor savollar shu tilda ko'rinadi.", "ok"); });
   return card("Ko'rinish", h("div", null,
+    lang ? field("Savollar tili", lang, "Tarjimasi mavjud savollar tanlangan tilda chiqadi; tarjimasi yo'qlari o'zbek (lotin) tilida qoladi. Test paytida ham almashtirish mumkin.") : null,
     h("label", { class: "inline" }, lite, h("span", { text: "Yengil rejim (tezroq ishlaydi, kamroq effekt — sekin telefon yoki internet uchun)" })),
     h("label", { class: "inline" }, big, h("span", { text: "Katta shrift (savol va matnlar kattaroq)" }))));
 }

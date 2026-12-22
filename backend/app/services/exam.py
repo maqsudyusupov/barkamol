@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 
 from ..db import tx, utcnow
 from ..errors import ServiceError
-from . import achievements, learning, points
+from . import achievements, i18n as i18n_svc, learning, points
 from .common import from_iso, need, page
 
 _rng = random.SystemRandom()
@@ -315,6 +315,7 @@ def _public_q(row, answer, reveal: bool) -> dict:
     c = json.loads(row["content"])
     d = {"question_id": row["question_id"], "number": row["order_number"], "text": c["text"], "media": c.get("media"), "needs_image": bool(c.get("needs_image") and not c.get("media")),
          "options": c["options"], "multi": len(c["correct"]) > 1, "flagged": bool(row["flagged"]),
+         "i18n": i18n_svc.public(c, bool(reveal and answer)),
          "selected": json.loads(answer["selected"]) if answer else []}
     if reveal and answer:
         d["is_correct"] = bool(answer["is_correct"]); d["correct"] = c["correct"]; d["explanation"] = c.get("explanation", ""); d["option_notes"] = c.get("option_notes") or {}
@@ -386,7 +387,7 @@ def answer(conn, student_id: int, attempt_id: int, question_id: int, selected: l
                 result = {"saved": True}
                 if immediate:
                     learning.record_result(conn, student_id, question_id, bool(ok))
-                    result.update({"is_correct": bool(ok), "correct": c["correct"], "explanation": c.get("explanation", ""), "option_notes": c.get("option_notes") or {}})
+                    result.update({"is_correct": bool(ok), "correct": c["correct"], "explanation": c.get("explanation", ""), "option_notes": c.get("option_notes") or {}, "i18n": i18n_svc.public(c, True)})
     if expired:
         raise ServiceError(409, "time_expired", "Vaqt tugadi. Urinish avtomatik yakunlandi.")
     return result
@@ -432,7 +433,7 @@ def result_for(conn, attempt_id: int, include_review: bool = True) -> dict:
             review.append({"number": r["order_number"], "question_id": r["question_id"], "text": c["text"], "media": c.get("media"), "needs_image": bool(c.get("needs_image") and not c.get("media")),
                            "options": c["options"], "selected": json.loads(ans["selected"]) if ans else [],
                            "correct": c["correct"], "is_correct": bool(ans and ans["is_correct"]),
-                           "explanation": c.get("explanation", ""), "option_notes": c.get("option_notes") or {}})
+                           "explanation": c.get("explanation", ""), "option_notes": c.get("option_notes") or {}, "i18n": i18n_svc.public(c, True)})
         d["review"] = review
     return d
 

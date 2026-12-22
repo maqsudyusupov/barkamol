@@ -2,6 +2,24 @@
 /* O'quvchi uchun o'quv vositalari: variant izohlari (O-03), «Savolda muammo bor» (O-05), belgi flashcard'lari va mini-test (O-04).
    Bu vositalar XP/ball bermaydi. */
 
+/* ---- savol tili: o'zbek (lotin) asosiy; kirill va rus tarjimasi bo'lsa tanlash mumkin ---- */
+const LANG_LABEL = { lotin: "O'zbekcha", krill: "Ўзбекча", rus: "Русский" };
+function getLang() { try { return localStorage.getItem("bam_lang") || "lotin"; } catch (_) { return "lotin"; } }
+function setLang(l) { try { localStorage.setItem("bam_lang", l); } catch (_) {} }
+/* q: {text, options?, explanation?, i18n?} -> tanlangan tildagi ko'rinish (tarjima yo'q bo'lsa asosiy til) */
+function locQ(q) {
+  const t = q.i18n && q.i18n[getLang()];
+  if (!t) return { text: q.text, options: q.options, explanation: q.explanation };
+  return { text: t.text || q.text, options: q.options ? q.options.map((o, i) => ({ ...o, text: (t.options && t.options[i]) || o.text })) : q.options,
+    explanation: t.explanation ? t.explanation : q.explanation };
+}
+function langBar(q, redraw) {
+  if (!q || !q.i18n || !Object.keys(q.i18n).length) return null;
+  const cur = getLang(), langs = ["lotin", ...Object.keys(q.i18n)];
+  return h("div", { class: "langbar", role: "group", "aria-label": "Savol tili" }, langs.map((l) => h("button", { type: "button", class: "chip" + (l === (q.i18n[cur] || cur === "lotin" ? cur : "lotin") ? " on" : ""), "aria-pressed": l === cur, text: LANG_LABEL[l], onclick: () => { setLang(l); redraw(); } })));
+}
+const locSign = (s) => { const t = s.i18n && s.i18n[getLang()]; return t ? { ...s, name: t.name || s.name, meaning: t.meaning || s.meaning, group_name: t.group || s.group_name, usage_note: t.usage_note || s.usage_note } : s; };
+
 /* variant izohlari: tanlagan noto'g'ri variantingiz nega xato + qolgan variantlar */
 function optionNotes(options, notes, selected, correct) {
   if (!notes || !Object.keys(notes).length) return null;
@@ -28,10 +46,11 @@ const reportBtn = (qid, cls = "btn ghost sm") => (state.user.role === "student" 
 async function explainMistake(qid) {
   const d = await api("GET", `/student/mistakes/${qid}/explain`);
   let close = () => {};
-  close = modal("Xato tahlili", h("div", null, h("p", { class: "qtext", text: d.text }), mediaView(d.media, { small: true }),
-    d.options.map((o) => h("div", { class: "rev-opt " + (d.correct.includes(o.key) ? "is-correct" : "") },
+  const L = locQ(d);
+  close = modal("Xato tahlili", h("div", null, langBar(d, () => { close(); explainMistake(qid).catch(fail); }), h("p", { class: "qtext", text: L.text }), mediaView(d.media, { small: true }),
+    L.options.map((o) => h("div", { class: "rev-opt " + (d.correct.includes(o.key) ? "is-correct" : "") },
       (d.correct.includes(o.key) ? "✓ " : "• ") + o.text, d.option_notes[o.key] ? h("div", { class: "opt-note", text: d.option_notes[o.key] }) : null)),
-    d.explanation ? h("div", { class: "explain", text: d.explanation }) : null,
+    L.explanation ? h("div", { class: "explain", text: L.explanation }) : null,
     d.reference ? h("p", { class: "muted small", text: "Manba: " + d.reference }) : null,
     d.lessons.length ? h("div", { style: "margin-top:10px" }, h("strong", { text: "Mavzuni qayta o'qing: " }), d.lessons.map((l) => h("a", { class: "btn ghost sm", href: `#/lessons/${l.id}`, text: l.title, onclick: () => close() }))) : null), [
     { label: "Yopish", kind: "ghost", onClick: () => {} }], { wide: true });
@@ -50,7 +69,7 @@ route("/signs/cards", async () => {
         h("div", { class: "row" }, h("button", { class: "btn", type: "button", text: "Yana", onclick: () => go("/signs/cards") }), h("a", { class: "btn ghost", href: "#/signs/quiz", text: "Mini-test" }))));
       return;
     }
-    const c = d.cards[i];
+    const c = locSign(d.cards[i]);
     const front = h("div", { class: "flash-face" }, mediaView(c.media) || h("div", { class: "noimg", text: "🚧" }), h("p", { class: "muted", text: "Bu qanday belgi? Javobni ko'rish uchun bosing." }));
     const back = h("div", { class: "flash-face" }, h("h2", { text: (c.code ? c.code + " " : "") + c.name }), h("p", { text: c.meaning }), h("small", { class: "muted", text: c.group_name }));
     clear(box).append(h("div", { class: "muted small", text: `${i + 1} / ${d.cards.length} · bugun takrorlash: ${d.due} · yangi: ${d.new} · o'zlashtirilgan: ${d.mastered}/${d.total}` }),
@@ -74,7 +93,7 @@ route("/signs/quiz", async () => {
       h("div", { class: "row" }, h("button", { class: "btn", type: "button", text: "Yangi test", onclick: () => go("/signs/quiz") }), h("a", { class: "btn ghost", href: "#/signs/cards", text: "Kartochkalar" }))); return; }
     const it = d.items[i]; locked = false;
     clear(box).append(h("div", { class: "muted small", text: `${i + 1} / ${d.items.length}` }), h("div", { class: "quiz-img" }, mediaView(it.media) || h("div", { class: "noimg", text: "🚧" })),
-      h("div", { class: "opts" }, it.options.map((o, k) => h("button", { type: "button", class: "opt", onclick: (ev) => pick(it, o, ev.currentTarget) }, h("span", { class: "mark", text: String.fromCharCode(65 + k) }), h("span", { text: o.name })))), h("div", { id: "qz-fb" }));
+      h("div", { class: "opts" }, it.options.map((o, k) => h("button", { type: "button", class: "opt", onclick: (ev) => pick(it, o, ev.currentTarget) }, h("span", { class: "mark", text: String.fromCharCode(65 + k) }), h("span", { text: locSign(o).name })))), h("div", { id: "qz-fb" }));
   };
   const pick = async (it, o, btn) => {
     if (locked) return; locked = true;
@@ -84,7 +103,7 @@ route("/signs/quiz", async () => {
       btn.classList.add(r.correct ? "right" : "wrong");
       box.querySelectorAll(".opt").forEach((b) => { b.disabled = true; });
       const fb = $("#qz-fb", box); fb.className = "explain " + (r.correct ? "ok" : "bad");
-      fb.append(h("strong", { text: r.correct ? "To'g'ri! " : `Noto'g'ri. Bu: ${(r.answer.code ? r.answer.code + " " : "") + r.answer.name}. ` }), r.answer.meaning, h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn", type: "button", text: i + 1 < d.items.length ? "Keyingi →" : "Natija", onclick: () => { i++; draw(); } })));
+      const A = locSign(r.answer); fb.append(h("strong", { text: r.correct ? "To'g'ri! " : `Noto'g'ri. Bu: ${(A.code ? A.code + " " : "") + A.name}. ` }), A.meaning, h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn", type: "button", text: i + 1 < d.items.length ? "Keyingi →" : "Natija", onclick: () => { i++; draw(); } })));
     } catch (e) { locked = false; fail(e); }
   };
   draw(); root.append(card(null, box)); return root;

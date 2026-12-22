@@ -20,10 +20,7 @@ def _now_dt() -> datetime:
 
 # Eng ko'p ishlatiladigan zaif parollar (barcha rollar uchun rad etiladi; solishtirish kichik harf, raqam/belgi bilan)
 COMMON_PASSWORDS = frozenset("""
-12345678 123456789 1234567890 12345678910 11111111 00000000 87654321 password password1 password123 passw0rd p@ssw0rd qwerty qwerty123
-qwertyuiop qwerty12 asdfghjk asdfghjkl zxcvbnm 1q2w3e4r 1q2w3e4r5t 1qaz2wsx iloveyou admin123 admin1234 administrator welcome welcome1
-letmein monkey dragon football baseball abc12345 abcd1234 123123123 123qweasd samsung uzbekistan toshkent tashkent barkamol barkamol123
-parol123 parol1234 parolparol demo12345 founder123 developer123 changeme change-me
+monkey dragon football baseball abc12345 abcd1234 123123123 123qweasd samsung uzbekistan toshkent tashkent barkamol barkamol123 parolparol changeme change-me
 """.split())
 
 

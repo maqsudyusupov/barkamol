@@ -213,3 +213,18 @@ systemctl start barkamol
 
 ## 12. Telegram reminders (v2.11)
 Requires the bot from §11. Founders set each group's weekly lesson times under **Tizim → Eslatmalar**; students link Telegram in Profile and can turn reminders off. The job runs every 5 minutes (`reminders` in Tizim → Holat → background jobs). Disable globally in Tizim → Sozlamalar. Database changes are applied automatically by numbered migrations on start-up (`schema_version`).
+
+
+## 13. Loading the Prava content pack (v2.12)
+The pack (`prava-content.zip`) is delivered separately. **This deletes all existing questions, tests, tickets, lessons, materials and road signs.**
+```bash
+sudo systemctl stop barkamol
+cd /opt/barkamol/current/backend
+set -a; . /etc/barkamol.env; set +a
+/opt/barkamol/venv/bin/python -m app.prava_import /root/prava-content.zip          # dry run: shows the plan
+/opt/barkamol/venv/bin/python -m app.prava_import /root/prava-content.zip --yes    # apply
+# add --force if students already have mistakes/bookmarks/assignments; --attach-candidates for the 7 uncertain images
+chown -R barkamol: /opt/barkamol/data 2>/dev/null || true   # keep file ownership of the service user
+sudo systemctl start barkamol
+```
+Backups `*.before-prava-<time>.bak` are written next to each database.

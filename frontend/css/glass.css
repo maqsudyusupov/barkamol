@@ -437,3 +437,5 @@ img.zoomable { cursor: zoom-in; }
 .flash { display: block; width: 100%; min-height: 260px; margin: 12px 0; padding: 22px; border-radius: var(--radius); border: 1px solid var(--glass-edge); background: var(--surface2); color: inherit; font: inherit; cursor: pointer; text-align: center; }
 .flash-face { display: grid; gap: 10px; justify-items: center; } .flash img { max-height: 190px; } .quiz-img { display: grid; justify-items: center; margin: 12px 0; } .quiz-img img { max-height: 200px; }
 .trace { white-space: pre-wrap; word-break: break-word; font-size: .8rem; max-height: 60vh; overflow: auto; }
+
+.langbar { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; } .langbar .chip { padding: 5px 12px; font-size: 13px; }

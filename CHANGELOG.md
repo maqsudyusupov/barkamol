@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.12.1] — 2026-12-22
+### Fixed
+- Prava importer failed with `FOREIGN KEY constraint failed` on databases whose older tables still carried foreign keys to the content tables. FK enforcement is now suspended only for the import transaction (restored afterwards), and nullable references to deleted rows are set to NULL. Regression test added (253 tests).
+
+## [2.12.0] — 2026-12-22 (Prava content pack + multilingual questions)
+### Added
+- **Languages in tests:** questions can carry `i18n` translations (`krill` = Uzbek Cyrillic, `rus` = Russian) next to the base Uzbek Latin text. Students pick the language in the question screen (language bar) or in Profile → Appearance → "Savollar tili"; the choice is stored per browser. Works in practice/exam runs, answer feedback, review, mistakes, bookmarks, flashcards, sign quiz and road-sign lists. Missing translations fall back to Latin. Explanations stay hidden until answered (same rule as before). Editing a question keeps its translations (dropped only if the option count changes).
+- **Default image:** every question without a picture now shows `default.jpg`.
+- **Importer `python -m app.prava_import PACK.zip`:** dry run by default; `--yes` applies; `--force` when students already have mistakes/bookmarks/assignments; `--attach-candidates` attaches uncertain image matches. Validates the whole pack first, backs up both DBs, then deletes ALL old questions/tickets/tests/lessons/materials/road signs and loads the pack in a single transaction (1120 questions in 56 tickets of 20, 8 topics, 91 signs). Attempt history, accounts and finance data are kept. Idempotent.
+- Road signs: `i18n` column (name/meaning/group in Cyrillic and Russian).
+### Notes
+- XP/scoring rules are untouched. 8 new tests (252 total).
+
 ## [2.11.0] — 2026-12-22 (audit report, Phase 1)
 ### Platform
 - **T-12** Numbered migrations (`app/migrations.py`) with a `schema_version` table; each migration runs once inside a transaction and rolls back on failure. Existing databases start at baseline 1.
