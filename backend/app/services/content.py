@@ -54,8 +54,12 @@ def validate_question(content: dict, conn=None) -> dict:
     correct = [str(c) for c in correct]
     need(set(correct) <= keys and len(set(correct)) == len(correct), 422, "validation",
          "To'g'ri javob variantlar ichida bo'lishi kerak.")
+    notes_in = content.get("option_notes") or {}
+    need(isinstance(notes_in, dict), 422, "validation", "Variant izohlari noto'g'ri formatda.")
+    notes = {str(k): str(v).strip()[:400] for k, v in notes_in.items() if str(k) in keys and str(v or "").strip()}
     return {"text": text, "options": clean, "correct": correct,
             "explanation": str(content.get("explanation") or "").strip(),
+            "option_notes": notes,
             "media": _question_media(conn, content.get("media")),
             "reference": (str(content.get("reference") or "").strip()[:300]) or None}
 
@@ -71,7 +75,7 @@ def _q_row(r, include_correct=True) -> dict:
          "reviewer_id": r["reviewer_id"], "reviewed_at": r["reviewed_at"], "review_required": bool(r["review_required"]), "options": c["options"],
          "media": c.get("media")}
     if include_correct:
-        d["correct"] = c["correct"]; d["explanation"] = c.get("explanation", "")
+        d["correct"] = c["correct"]; d["explanation"] = c.get("explanation", ""); d["option_notes"] = c.get("option_notes") or {}
     return d
 
 

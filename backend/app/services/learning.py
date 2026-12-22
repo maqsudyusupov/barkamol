@@ -86,6 +86,19 @@ def mistakes(conn, student_id: int, status: str = "active", limit=50, offset=0) 
     return {"items": rows, "active": cnt["active"], "mastered": cnt["mastered"]}
 
 
+def explain_mistake(conn, student_id: int, qid: int) -> dict:
+    """O-03: xato qilingan savol — to'g'ri javob, umumiy izoh, har bir variant nega noto'g'ri va tegishli dars. Faqat o'quvchining o'z xatolari."""
+    m = conn.execute("SELECT 1 FROM student_mistakes WHERE student_id=? AND question_id=?", (student_id, qid)).fetchone()
+    need(m, 404, "not_found", "Bu savol xatolaringiz orasida yo'q.")
+    r = conn.execute("SELECT q.content,q.status,COALESCE(c.name,'') AS topic FROM questions q LEFT JOIN question_categories c ON c.id=q.category_id WHERE q.id=?", (qid,)).fetchone()
+    need(r and r["status"] == "published", 404, "not_found", "Savol hozir mavjud emas.")
+    c = json.loads(r["content"])
+    lessons = [dict(x) for x in conn.execute("SELECT id,title FROM lessons WHERE status='published' AND deleted_at IS NULL AND category=? ORDER BY id LIMIT 3", (r["topic"],))] if r["topic"] else []
+    return {"question_id": qid, "text": c["text"], "media": c.get("media"), "options": c["options"], "correct": c["correct"],
+            "explanation": c.get("explanation", ""), "option_notes": c.get("option_notes") or {}, "reference": c.get("reference"),
+            "topic": r["topic"], "lessons": lessons}
+
+
 def get_goals(conn, student_id: int) -> dict:
     r = conn.execute("SELECT daily_target,weekly_target,reminder_enabled,exam_date FROM student_learning_goals WHERE student_id=?", (student_id,)).fetchone()
     return dict(r) if r else {"daily_target": 10, "weekly_target": 70, "reminder_enabled": 0, "exam_date": None}

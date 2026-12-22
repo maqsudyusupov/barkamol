@@ -24,7 +24,8 @@ route("/", async () => {
   if (!["founder", "developer"].includes(state.user.role)) return false;
   const d = await api("GET", "/founder/dashboard");
   const f = d.finance;
-  return h("div", null, h("h1", { text: "Boshqaruv paneli" }),
+  const ov = await founderOverview().catch(() => null);
+  return h("div", null, h("h1", { text: "Boshqaruv paneli" }), ov,
     h("div", { class: "grid" }, stat("O'quvchilar", d.students), stat("Ustozlar", d.teachers), stat("Guruhlar", d.groups), stat("Filiallar", d.branches),
       stat("Nashr qilingan savollar", d.published_questions), stat("Bugungi urinishlar", d.attempts_today), stat("Hozir onlayn", d.online_now, `bugun kirgan: ${d.active_today}`, d.online_now ? "ok" : ""), stat("Faol sessiyalar", d.active_sessions),
       h("a", { href: "#/f/approvals", style: "text-decoration:none;color:inherit" }, stat("Tasdiq kutmoqda", d.pending_review, "ko'rib chiqish →", d.pending_review ? "warn" : ""))),
@@ -326,10 +327,19 @@ route("/f/system", async () => h("div", null, h("h1", { text: "Tizim" }), tabs([
     const s = await api("GET", "/founder/settings");
     const tp = select([{ value: "0", label: "Yo'q — Boshqaruvchi tasdig'i kerak" }, { value: "1", label: "Ha — mustaqil nashr qiladi" }], s.teacher_can_publish);
     const hrs = input("number", s.attendance_edit_hours, { min: 0, max: 720 });
+    const simN = input("number", s.sim_question_count, { min: 5, max: 100 }), simT = input("number", s.sim_duration_seconds, { min: 60, max: 14400 }), simP = input("number", s.sim_pass_percent, { min: 50, max: 100 });
+    const remOn = select([{ value: "1", label: "Ha" }, { value: "0", label: "Yo'q" }], s.reminders_enabled);
     const save = async (key, el) => { try { await api("PUT", `/founder/settings/${key}`, { value: el.value }); toast("Saqlandi.", "ok"); } catch (e) { fail(e); } };
     return card(null, field("Ustoz kontentni (savol, test, dars) mustaqil nashr qila oladimi?", tp), h("button", { class: "btn", type: "button", text: "Saqlash", onclick: () => save("teacher_can_publish", tp) }),
       h("hr", { style: "border:0;border-top:1px solid var(--border);margin:18px 0" }),
-      field("Ustoz davomatni qayd etgandan keyin necha soat tahrirlay oladi?", hrs), h("button", { class: "btn", type: "button", text: "Saqlash", onclick: () => save("attendance_edit_hours", hrs) }));
+      field("Ustoz davomatni qayd etgandan keyin necha soat tahrirlay oladi?", hrs), h("button", { class: "btn", type: "button", text: "Saqlash", onclick: () => save("attendance_edit_hours", hrs) }),
+      h("hr", { style: "border:0;border-top:1px solid var(--border);margin:18px 0" }),
+      h("h3", { text: "Imtihon simulyatori qoidalari" }),
+      h("div", { class: "grid two" }, field("Savollar soni", simN), field("Umumiy vaqt (soniya)", simT, "25 daqiqa = 1500"), field("O'tish foizi", simP)),
+      h("button", { class: "btn", type: "button", text: "Saqlash", onclick: async () => { await save("sim_question_count", simN); await save("sim_duration_seconds", simT); await save("sim_pass_percent", simP); } }),
+      h("p", { class: "muted small", text: "Faqat yangi boshlangan urinishlarga ta'sir qiladi. Ball (XP) qoidalari bundan o'zgarmaydi." }),
+      h("hr", { style: "border:0;border-top:1px solid var(--border);margin:18px 0" }),
+      field("Telegram eslatmalari yoqilganmi?", remOn), h("button", { class: "btn", type: "button", text: "Saqlash", onclick: () => save("reminders_enabled", remOn) }));
   } },
   { label: "E'lon yuborish", render: async () => {
     const br = (await api("GET", "/founder/branches")).items;
@@ -338,17 +348,10 @@ route("/f/system", async () => h("div", null, h("h1", { text: "Tizim" }), tabs([
     return card(null, field("Sarlavha", title), field("Matn", body), field("Rasm / GIF / video", mp.el), field("Kimga", b), h("button", { class: "btn", type: "button", text: "Yuborish", onclick: () => confirmBox("E'lon yuborish", "E'lon tanlangan filial o'quvchilariga xabar sifatida yuboriladi.", "Yuborish", async () => {
       const r = await api("POST", "/founder/announcements", { title: title.value.trim(), body: body.value.trim(), branch_id: optInt(b), media_ids: mp.ids() }); toast(`Yuborildi: ${r.recipients} ta o'quvchi.`, "ok"); title.value = ""; body.value = ""; go("/f/system"); }, "") }));
   } },
-  { label: "Audit jurnali", render: async () => {
-    const st = { offset: 0, limit: 20, count: 0 }, box = h("div");
-    const load = async () => { const r = await api("GET", "/founder/audit-logs" + qs({ limit: st.limit, offset: st.offset })); st.count = r.items.length;
-      clear(box).append(table(["Vaqt", "Foydalanuvchi", "Amal", "Obyekt", "Tafsilot"], r.items.map((a) => [fmtDT(a.created_at), a.actor_id || "tizim", a.action, `${a.entity_type} ${a.entity_id || ""}`, trunc(a.after_data || "", 70)]), "Yozuv yo'q"), pager(st, load)); };
-    await load(); return card(null, box);
-  } },
-  { label: "Holat", render: async () => {
-    const [hl, d] = await Promise.all([api("GET", "/founder/system/health"), api("GET", "/founder/dashboard")]);
-    return card(null, h("div", { class: "grid" }, stat("Server", hl.status === "ok" ? "Ishlayapti" : hl.status, null, "ok"), stat("Ma'lumotlar bazasi", hl.db === "ok" ? "Ulangan" : hl.db, null, "ok"), stat("Faol sessiyalar", d.active_sessions)),
-      h("p", { class: "muted", text: "Zaxira nusxa (backup) bo'yicha ko'rsatma README faylida." }));
-  } },
+  { label: "Audit jurnali", render: () => auditTab() },
+  { label: "Eslatmalar", render: () => scheduleTab() },
+  { label: "Holat", render: () => healthTab() },
+  ...(isDev() ? [{ label: "Xato jurnali", icon: "warning-circle", render: () => errorsTab() }] : []),
 ])));
 
 

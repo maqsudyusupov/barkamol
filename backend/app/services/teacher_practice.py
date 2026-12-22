@@ -78,4 +78,4 @@ def check(conn, question_id: int, selected: list) -> dict:
     c = json.loads(r["content"])
     sel = [str(s) for s in selected]
     need(sel and set(sel) <= {o["key"] for o in c["options"]} and len(set(sel)) == len(sel), 422, "validation", "Noto'g'ri variant tanlandi.")
-    return {"is_correct": set(sel) == set(c["correct"]), "correct": c["correct"], "explanation": c.get("explanation", "")}
+    return {"is_correct": set(sel) == set(c["correct"]), "correct": c["correct"], "explanation": c.get("explanation", ""), "option_notes": c.get("option_notes") or {}}

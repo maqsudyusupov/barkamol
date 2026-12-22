@@ -6,12 +6,12 @@ from . import audit, media as media_svc
 from .common import need, page
 
 
-def push(conn: sqlite3.Connection, user_ids, title: str, body: str = "", media_ids=None) -> None:
+def push(conn: sqlite3.Connection, user_ids, title: str, body: str = "", media_ids=None, kind: str | None = None) -> None:
     """Chaqiruvchining tranzaksiyasi ichida ishlatiladi."""
     now = utcnow()
     mj = media_svc.dumps_ids(media_ids) if media_ids else None
-    conn.executemany("INSERT INTO notifications(user_id,title,body,created_at,media_ids) VALUES (?,?,?,?,?)",
-                     [(u, title, body, now, mj) for u in set(user_ids)])
+    conn.executemany("INSERT INTO notifications(user_id,title,body,created_at,media_ids,kind) VALUES (?,?,?,?,?,?)",
+                     [(u, title, body, now, mj, kind) for u in set(user_ids)])
 
 
 def list_for(conn, user_id: int, limit=20, offset=0) -> list[dict]:
@@ -51,7 +51,7 @@ def announce(conn, actor_id: int, title: str, body: str, branch_id: int | None =
                            (branch_id, title.strip(), body.strip(), actor_id, utcnow()))
         media_svc.set_links(conn, "announcement", cur.lastrowid, ids_m)
         ids = [r[0] for r in conn.execute(sql, args)]
-        push(conn, ids, title.strip(), body.strip(), ids_m)
+        push(conn, ids, title.strip(), body.strip(), ids_m, kind="announcement")
         audit.log(conn, actor_id, "announcement.publish", "announcement", cur.lastrowid,
                   after={"title": title, "recipients": len(ids)})
     return {"id": cur.lastrowid, "recipients": len(ids)}
@@ -65,6 +65,6 @@ def message_group(conn, teacher_id: int, group_id: int, title: str, body: str, m
     ensure_teacher_group(conn, teacher_id, group_id)
     with tx(conn):
         students = [r[0] for r in conn.execute("SELECT student_id FROM group_members WHERE group_id=? AND left_at IS NULL", (group_id,))]
-        push(conn, students, title.strip(), body.strip(), ids_m)
+        push(conn, students, title.strip(), body.strip(), ids_m, kind="message")
         audit.log(conn, teacher_id, "message.group", "group", group_id, after={"title": title, "recipients": len(students)})
     return {"recipients": len(students)}

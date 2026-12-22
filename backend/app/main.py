@@ -18,7 +18,7 @@ from .errors import ServiceError
 from .guard import Guard
 from .routers import auth, battles, content, founder, notifications, profile, site, social, student, teacher
 from .routers import media as media_router
-from .services import battles as battles_svc, exam, maintenance, ops, site as site_svc, telegram as tg
+from .services import battles as battles_svc, exam, maintenance, ops, reminders, site as site_svc, telegram as tg
 
 
 _last_prune = 0.0
@@ -83,6 +83,28 @@ async def _telegram_poller(path: str) -> None:
         await asyncio.sleep(1)
 
 
+async def _reminder_loop(path: str) -> None:
+    """O-08: har 5 daqiqada Telegram eslatmalarini yuboradi (faqat bot sozlangan bo'lsa)."""
+    cfg = get_settings()
+    await asyncio.sleep(20)
+    while True:
+        def once():
+            conn = acquire(path)
+            try:
+                return reminders.run(conn, cfg)
+            finally:
+                release(path, conn)
+        try:
+            await asyncio.to_thread(once)
+            ops.job_ok("reminders")
+        except Exception as e:
+            try:
+                await asyncio.to_thread(_record_job_failure, path, "reminders", e)
+            except Exception:
+                pass
+        await asyncio.sleep(300)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     cfg = get_settings()
@@ -98,6 +120,7 @@ async def lifespan(app: FastAPI):
     tasks = [task]
     if tg.enabled(cfg):
         tasks.append(asyncio.create_task(_telegram_poller(cfg.db_path)))
+        tasks.append(asyncio.create_task(_reminder_loop(cfg.db_path)))
     yield
     for t in tasks:
         t.cancel()

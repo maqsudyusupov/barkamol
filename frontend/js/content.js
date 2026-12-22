@@ -58,13 +58,14 @@ function questionForm(cats, q) {
     if (optRows.length >= 7) return;
     const t = input("text", o.text, { placeholder: "Variant matni", maxlength: 500 });
     const c = h("input", { type: "radio", name: grp, "aria-label": "To'g'ri javob", checked: isCorrect });
-    const row = { t, c, el: null };
+    const n = input("text", ((content.option_notes || {})[o.key]) || "", { placeholder: "Bu variant nega noto'g'ri (ixtiyoriy — o'quvchi xato qilganda ko'rsatiladi)", maxlength: 400, class: "opt-note-in" });
+    const row = { t, c, n, el: null };
     const del = h("button", { class: "btn ghost sm", type: "button", text: "✕", "aria-label": "Variantni o'chirish", onclick: () => {
       if (optRows.length <= 2) return;
       optRows.splice(optRows.indexOf(row), 1); row.el.remove(); relabel();
     } });
     const lab = h("strong", { style: "width:20px" });
-    row.lab = lab; row.el = h("div", { class: "inline", style: "margin-bottom:8px" }, lab, t, h("label", { class: "inline" }, c, h("small", { text: "to'g'ri" })), del);
+    row.lab = lab; row.el = h("div", { style: "margin-bottom:10px" }, h("div", { class: "inline" }, lab, t, h("label", { class: "inline" }, c, h("small", { text: "to'g'ri" })), del), n);
     optRows.push(row); rows.append(row.el); relabel();
   };
   const relabel = () => optRows.forEach((r, i) => { r.lab.textContent = LETTERS[i]; });
@@ -79,6 +80,7 @@ function questionForm(cats, q) {
       text: text.value.trim(), explanation: expl.value.trim(), media: media.first(), reference: ref.value.trim() || null,
       options: optRows.map((r, i) => ({ key: LETTERS[i], text: r.t.value.trim() })),
       correct: optRows.map((r, i) => (r.c.checked ? LETTERS[i] : null)).filter(Boolean),
+      option_notes: Object.fromEntries(optRows.map((r, i) => [LETTERS[i], r.n.value.trim()]).filter(([k, v], i) => v && !optRows[i].c.checked)),
     },
   });
   return { el, get };

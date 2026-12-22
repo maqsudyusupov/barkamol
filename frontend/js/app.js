@@ -1,21 +1,39 @@
 "use strict";
 /* Ilova qobig'i: kirish, parol almashtirish, rol bo'yicha menyu, xabarlar, mavzu. */
 
-const NAV = {
-  student: [["/", "Bosh sahifa"], ["/start", "Test va imtihon"], ["/battles", "Battle"], ["/people", "Do'stlar"], ["/tickets", "Biletlar"], ["/mistakes", "Xatolarim"], ["/saved", "Saqlanganlar"], ["/signs", "Yo'l belgilari"], ["/leaderboard", "Reyting"], ["/analytics", "Tahlil"], ["/lessons", "Darslar"], ["/materials", "Materiallar"], ["/history", "Natijalar"], ["/finance", "To'lovlar"], ["/attendance", "Davomat"]],
-  teacher: [["/", "Guruhlarim"], ["/teacher/practice", "Test yechish"], ["/manage/questions", "Savollar"], ["/manage/tests", "Testlar"], ["/manage/tickets", "Biletlar"], ["/manage/lessons", "Darslar"], ["/manage/materials", "Materiallar"], ["/manage/trash", "Savat"], ["/teacher/message", "Xabar yuborish"]],
-  founder: [["/", "Boshqaruv"], ["/f/users", "Foydalanuvchilar"], ["/f/structure", "Tuzilma"], ["/f/finance", "Moliya"], ["/f/exams", "Imtihon profillari"], ["/f/approvals", "Tasdiqlash"], ["/f/rating", "Reyting"],
-    ["/manage/questions", "Savollar"], ["/manage/tests", "Testlar"], ["/manage/tickets", "Biletlar"], ["/f/signs", "Yo'l belgilari"], ["/manage/lessons", "Darslar"], ["/manage/materials", "Materiallar"], ["/f/attendance", "Davomat"], ["/manage/trash", "Savat"], ["/f/popups", "Popup xabarlar"], ["/f/system", "Tizim"]],
+/* D-02: menyu bo'limlarga guruhlangan. Har bir element: [yo'l, nom]; bo'lim: {g: "Nomi", items: [...]} */
+const NAV_GROUPS = {
+  student: [
+    { g: "", items: [["/", "Bosh sahifa"]] },
+    { g: "O'rganish", items: [["/lessons", "Darslar"], ["/materials", "Materiallar"], ["/signs", "Yo'l belgilari"], ["/tickets", "Biletlar"]] },
+    { g: "Mashq", items: [["/start", "Test va imtihon"], ["/mistakes", "Xatolarim"], ["/saved", "Saqlanganlar"], ["/analytics", "Tahlil"]] },
+    { g: "Musobaqa", items: [["/battles", "Battle"], ["/leaderboard", "Reyting"], ["/people", "Do'stlar"]] },
+    { g: "Mening hisobim", items: [["/history", "Natijalar"], ["/finance", "To'lovlar"], ["/attendance", "Davomat"], ["/help", "Yordam"]] },
+  ],
+  teacher: [
+    { g: "", items: [["/", "Guruhlarim"]] },
+    { g: "Nazorat", items: [["/teacher/risk", "Xavf ostida"], ["/teacher/reports", "Savol xabarlari"], ["/teacher/message", "Xabar yuborish"]] },
+    { g: "Mashq", items: [["/teacher/practice", "Test yechish"]] },
+    { g: "Kontent", items: [["/manage/questions", "Savollar"], ["/manage/tests", "Testlar"], ["/manage/tickets", "Biletlar"], ["/manage/lessons", "Darslar"], ["/manage/materials", "Materiallar"], ["/manage/trash", "Savat"]] },
+    { g: "", items: [["/help", "Yordam"]] },
+  ],
+  founder: [
+    { g: "", items: [["/", "Boshqaruv"]] },
+    { g: "Odamlar", items: [["/f/users", "Foydalanuvchilar"], ["/f/structure", "Tuzilma"], ["/f/attendance", "Davomat"], ["/f/risk", "Xavf ostida"], ["/f/state-exams", "Davlat imtihoni"]] },
+    { g: "Moliya", items: [["/f/finance", "Moliya"]] },
+    { g: "Kontent", items: [["/manage/questions", "Savollar"], ["/manage/tests", "Testlar"], ["/manage/tickets", "Biletlar"], ["/f/signs", "Yo'l belgilari"], ["/manage/lessons", "Darslar"], ["/manage/materials", "Materiallar"], ["/f/exams", "Imtihon profillari"], ["/f/approvals", "Tasdiqlash"], ["/f/reports", "Savol xabarlari"], ["/manage/trash", "Savat"]] },
+    { g: "Tizim", items: [["/f/rating", "Reyting"], ["/f/popups", "Popup xabarlar"], ["/f/system", "Tizim"], ["/help", "Yordam"]] },
+  ],
 };
-NAV.developer = [...NAV.founder.slice(0, -1), ["/f/medals", "Medallar"], NAV.founder[NAV.founder.length - 1]];
-for (const k of Object.keys(NAV)) NAV[k] = [...NAV[k], ["/help", "Yordam"]];   // Profil: menyu tepasidagi ism/avatar orqali
+NAV_GROUPS.developer = NAV_GROUPS.founder.map((g) => (g.g === "Tizim" ? { ...g, items: [["/f/medals", "Medallar"], ...g.items] } : g));
+const NAV = Object.fromEntries(Object.entries(NAV_GROUPS).map(([k, gs]) => [k, gs.flatMap((g) => g.items)]));
 
 /* Menyu ikonkalari */
 const NAV_ICON = { "/start": "clipboard-text", "/battles": "sword", "/people": "users", "/tickets": "ticket", "/mistakes": "warning-circle", "/saved": "bookmark-simple", "/signs": "traffic-sign", "/leaderboard": "trophy", "/analytics": "chart-line-up",
   "/lessons": "graduation-cap", "/materials": "folder-open", "/history": "clock-counter-clockwise", "/finance": "wallet", "/attendance": "calendar-check", "/teacher/practice": "play-circle", "/manage/questions": "question",
   "/manage/tests": "clipboard-text", "/manage/tickets": "ticket", "/manage/lessons": "graduation-cap", "/manage/materials": "folder-open", "/manage/trash": "trash", "/teacher/message": "paper-plane-tilt",
   "/f/users": "users", "/f/structure": "tree-structure", "/f/finance": "wallet", "/f/exams": "seal-check", "/f/approvals": "stamp", "/f/rating": "trophy", "/f/signs": "traffic-sign", "/f/attendance": "calendar-check",
-  "/f/popups": "megaphone", "/f/system": "gear", "/f/medals": "medal", "/help": "lifebuoy", "/profile": "user-circle" };
+  "/f/popups": "megaphone", "/teacher/risk": "warning-circle", "/teacher/reports": "flag", "/f/risk": "warning-circle", "/f/state-exams": "seal-check", "/f/reports": "flag", "/f/system": "gear", "/f/medals": "medal", "/help": "lifebuoy", "/profile": "user-circle" };
 const HOME_ICON = { student: "house", teacher: "users-three", founder: "squares-four", developer: "squares-four" };
 const TAB_ITEMS = {   // pastki tezkor menyu (telefon): 4 ta asosiy bo'lim + «Yana»
   student: [["/", "Asosiy", "house"], ["/start", "Test", "clipboard-text"], ["/lessons", "Darslar", "graduation-cap"], ["/leaderboard", "Reyting", "trophy"]],
@@ -67,8 +85,12 @@ function initChrome() {   // statik ikonkalar
 
 function buildNav() {
   const nav = clear($("#nav"));
-  const items = state.user.status === "blocked" ? [["/", "Akkaunt holati"], ["/help", "Yordam"]] : NAV[state.user.role] || [];
-  for (const [path, label] of items) nav.append(h("a", { href: "#" + path }, navIcon(path === "/" ? HOME_ICON[state.user.role] || "house" : NAV_ICON[path] || "circle"), h("span", { class: "nav-t", text: label })));
+  const blocked = state.user.status === "blocked";
+  const groups = blocked ? [{ g: "", items: [["/", "Akkaunt holati"], ["/help", "Yordam"]] }] : NAV_GROUPS[state.user.role] || [];
+  for (const grp of groups) {
+    if (grp.g) nav.append(h("div", { class: "nav-group", role: "presentation", text: grp.g }));
+    for (const [path, label] of grp.items) nav.append(h("a", { href: "#" + path }, navIcon(path === "/" ? HOME_ICON[state.user.role] || "house" : NAV_ICON[path] || "circle"), h("span", { class: "nav-t", text: label })));
+  }
   buildTabbar();
   if (typeof refreshFriendBadge === "function") refreshFriendBadge();
 }
@@ -115,10 +137,10 @@ async function refreshUnread() {
    Parallel yuklanadi, lekin tartib bilan bajariladi (async=false), shuning uchun skriptlar o'rtasidagi bog'liqlik saqlanadi. */
 const ASSET_V = (() => { try { return new URL(document.currentScript.src).search; } catch (_) { return ""; } })();
 const ROLE_SCRIPTS = {
-  student: ["richtext", "blocks", "student", "battle", "people", "site"],
-  teacher: ["richtext", "blocks", "student", "assign", "content", "teacher", "site"],
-  founder: ["richtext", "blocks", "student", "assign", "content", "teacher", "founder", "finance", "usage", "site"],
-  developer: ["richtext", "blocks", "student", "people", "assign", "content", "teacher", "founder", "finance", "usage", "site"],
+  student: ["richtext", "blocks", "student", "study", "battle", "people", "site"],
+  teacher: ["richtext", "blocks", "student", "study", "assign", "content", "teacher", "insight", "site"],
+  founder: ["richtext", "blocks", "student", "study", "assign", "content", "teacher", "founder", "finance", "usage", "insight", "site"],
+  developer: ["richtext", "blocks", "student", "study", "people", "assign", "content", "teacher", "founder", "finance", "usage", "insight", "site"],
 };
 const loadedScripts = new Set();
 function loadScript(name) {

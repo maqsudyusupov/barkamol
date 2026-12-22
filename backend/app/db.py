@@ -964,3 +964,5 @@ def init_db(conn: sqlite3.Connection) -> None:
     _add_column(conn, "users", "avatar_media_id", "INTEGER")   # media_assets kontent bazasida: bazalararo FK yo'q
     for c in ("first_name", "last_name", "phone"):      # Boshqaruvchi/Dasturchi uchun shaxsiy ma'lumot (o'quvchi/ustoz o'z jadvalida)
         _add_column(conn, "users", c, "TEXT")
+    from . import migrations   # T-12: raqamlangan migratsiyalar (schema_version)
+    migrations.run(conn)

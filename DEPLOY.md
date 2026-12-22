@@ -209,3 +209,7 @@ systemctl start barkamol
 2. As the Developer: **Profile → Telegram → get code**, send `/start CODE` to the bot.
 3. **Save `BAM_BACKUP_PASSPHRASE` somewhere outside the server** (`install.sh`/`update.sh` print it once). Without it the archives cannot be opened.
 4. Restore drill (do it once now, then monthly): `sudo barkamol-restore barkamol-DATE.tgz.enc --dry-run`; real restore = same command without `--dry-run` (current data is moved to `data/backups/before-restore-*`).
+
+
+## 12. Telegram reminders (v2.11)
+Requires the bot from §11. Founders set each group's weekly lesson times under **Tizim → Eslatmalar**; students link Telegram in Profile and can turn reminders off. The job runs every 5 minutes (`reminders` in Tizim → Holat → background jobs). Disable globally in Tizim → Sozlamalar. Database changes are applied automatically by numbered migrations on start-up (`schema_version`).

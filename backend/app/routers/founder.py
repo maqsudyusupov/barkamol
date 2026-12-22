@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 from ..config import Settings
 from ..deps import developer_only, founder_only, get_conn, settings
-from ..services import (auth, finance, founder as svc, notify, ops, reports, settings as sysset, structure, teacher, usage)
+from ..services import (auth, finance, founder as svc, insights, notify, ops, qreports, reminders, reports, settings as sysset, structure, teacher, usage)
 
 router = APIRouter(prefix="/api/v1/founder", tags=["founder"])
 
@@ -446,9 +446,97 @@ def announce(body: AnnounceIn, user=Depends(founder_only), conn=Depends(get_conn
 
 
 @router.get("/audit-logs")
-def audit_logs(limit: int = Query(20, ge=1, le=50), offset: int = Query(0, ge=0),
-               user=Depends(founder_only), conn=Depends(get_conn)):
-    return {"items": svc.list_audit(conn, limit, offset)}
+def audit_logs(limit: int = Query(20, ge=1, le=50), offset: int = Query(0, ge=0), actor_id: int | None = None, action: str | None = Query(None, max_length=60),
+               entity_type: str | None = Query(None, max_length=60), date_from: str | None = Query(None, max_length=10), date_to: str | None = Query(None, max_length=10),
+               q: str | None = Query(None, max_length=80), user=Depends(founder_only), conn=Depends(get_conn)):
+    return {"items": svc.list_audit(conn, limit, offset, actor_id=actor_id, action=action or None, entity_type=entity_type or None,
+                                    date_from=date_from or None, date_to=date_to or None, q=q or None), "facets": svc.audit_facets(conn) if offset == 0 else None}
+
+
+@router.get("/audit-logs.csv")
+def audit_logs_csv(actor_id: int | None = None, action: str | None = Query(None, max_length=60), entity_type: str | None = Query(None, max_length=60),
+                   date_from: str | None = Query(None, max_length=10), date_to: str | None = Query(None, max_length=10), q: str | None = Query(None, max_length=80),
+                   user=Depends(developer_only), conn=Depends(get_conn)):
+    body = "\ufeff" + reports.audit_csv(conn, actor_id=actor_id, action=action or None, entity_type=entity_type or None, date_from=date_from or None, date_to=date_to or None, q=q or None)
+    return Response(content=body, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="audit.csv"'})
+
+
+# ---------- B-01 / U-01 / U-02: Boshqaruvchi uchun tahlil
+@router.get("/overview")
+def overview(branch_id: int | None = None, user=Depends(founder_only), conn=Depends(get_conn)):
+    return insights.founder_overview(conn, branch_id)
+
+
+@router.get("/at-risk")
+def at_risk(branch_id: int | None = None, user=Depends(founder_only), conn=Depends(get_conn)):
+    return insights.at_risk_all(conn, branch_id)
+
+
+@router.get("/groups/{group_id}/heatmap")
+def heatmap(group_id: int, user=Depends(founder_only), conn=Depends(get_conn)):
+    return insights.heatmap(conn, group_id)
+
+
+# ---------- B-04: davlat imtihoni natijalari
+class StateExamIn(BaseModel):
+    student_id: int
+    exam_date: str
+    kind: str = "theory"
+    result: str
+    score: int | None = Field(default=None, ge=0, le=100)
+    note: str | None = Field(default=None, max_length=500)
+
+
+@router.get("/state-exams")
+def state_exams(student_id: int | None = None, limit: int = Query(30, ge=1, le=50), offset: int = Query(0, ge=0), user=Depends(founder_only), conn=Depends(get_conn)):
+    return {"items": insights.list_state_exams(conn, student_id, limit, offset)}
+
+
+@router.post("/state-exams", status_code=201)
+def add_state_exam(body: StateExamIn, user=Depends(founder_only), conn=Depends(get_conn)):
+    return insights.record_state_exam(conn, user["id"], body.student_id, body.exam_date, body.kind, body.result, body.score, body.note)
+
+
+@router.delete("/state-exams/{exam_id}")
+def del_state_exam(exam_id: int, user=Depends(founder_only), conn=Depends(get_conn)):
+    return insights.delete_state_exam(conn, user["id"], exam_id)
+
+
+@router.get("/state-exams/stats")
+def state_exam_stats(branch_id: int | None = None, user=Depends(founder_only), conn=Depends(get_conn)):
+    return insights.state_exam_stats(conn, branch_id)
+
+
+# ---------- O-05: savol xabarlari
+class ReportHandleIn(BaseModel):
+    action: str
+    resolution: str | None = Field(default=None, max_length=500)
+    mark_review: bool = False
+
+
+@router.get("/question-reports")
+def question_reports(status: str = Query("open"), limit: int = Query(30, ge=1, le=50), offset: int = Query(0, ge=0), user=Depends(founder_only), conn=Depends(get_conn)):
+    return qreports.list_reports(conn, status, limit, offset)
+
+
+@router.post("/question-reports/{report_id}")
+def handle_report(report_id: int, body: ReportHandleIn, user=Depends(founder_only), conn=Depends(get_conn)):
+    return qreports.handle(conn, user["id"], report_id, body.action, body.resolution, body.mark_review)
+
+
+# ---------- O-08: dars jadvali (eslatmalar uchun)
+class ScheduleIn(BaseModel):
+    items: list[dict] = Field(max_length=14)
+
+
+@router.get("/groups/{group_id}/schedule")
+def get_schedule(group_id: int, user=Depends(founder_only), conn=Depends(get_conn)):
+    return {"items": reminders.get_schedule(conn, group_id), "weekdays": reminders.WEEKDAYS}
+
+
+@router.put("/groups/{group_id}/schedule")
+def put_schedule(group_id: int, body: ScheduleIn, user=Depends(founder_only), conn=Depends(get_conn)):
+    return {"items": reminders.set_schedule(conn, user["id"], group_id, body.items)}
 
 
 @router.get("/attendance")

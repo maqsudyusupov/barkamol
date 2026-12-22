@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from ..deps import get_conn, teacher_only
-from ..services import notify, teacher as svc, teacher_practice as tp
+from ..services import insights, notify, qreports, teacher as svc, teacher_practice as tp
 
 router = APIRouter(prefix="/api/v1/teacher", tags=["teacher"])
 
@@ -108,3 +108,65 @@ def practice_start(body: PracticeIn, user=Depends(teacher_only), conn=Depends(ge
 @router.post("/practice/check")
 def practice_check(body: CheckIn, user=Depends(teacher_only), conn=Depends(get_conn)):
     return tp.check(conn, body.question_id, body.selected)
+
+
+# ---------- U-01 / U-02 / U-03
+class NoteIn(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+    pinned: bool = False
+
+
+class NotePatch(BaseModel):
+    body: str | None = Field(default=None, max_length=2000)
+    pinned: bool | None = None
+
+
+@router.get("/at-risk")
+def at_risk(user=Depends(teacher_only), conn=Depends(get_conn)):
+    return insights.at_risk_for_teacher(conn, user["id"])
+
+
+@router.get("/groups/{group_id}/heatmap")
+def group_heatmap(group_id: int, user=Depends(teacher_only), conn=Depends(get_conn)):
+    from ..services.teacher_scope import ensure_teacher_group
+    ensure_teacher_group(conn, user["id"], group_id)
+    return insights.heatmap(conn, group_id)
+
+
+@router.get("/students/{student_id}/notes")
+def notes(student_id: int, user=Depends(teacher_only), conn=Depends(get_conn)):
+    from ..services.teacher_scope import ensure_teacher_student
+    ensure_teacher_student(conn, user["id"], student_id)
+    return {"items": insights.list_notes(conn, student_id)}
+
+
+@router.post("/students/{student_id}/notes", status_code=201)
+def add_note(student_id: int, body: NoteIn, user=Depends(teacher_only), conn=Depends(get_conn)):
+    return insights.add_note(conn, user["id"], student_id, body.body, body.pinned)
+
+
+@router.patch("/notes/{note_id}")
+def patch_note(note_id: int, body: NotePatch, user=Depends(teacher_only), conn=Depends(get_conn)):
+    return insights.update_note(conn, user["id"], note_id, body.body, body.pinned)
+
+
+@router.delete("/notes/{note_id}")
+def del_note(note_id: int, user=Depends(teacher_only), conn=Depends(get_conn)):
+    return insights.delete_note(conn, user["id"], note_id)
+
+
+# ---------- O-05: savol xabarlari triaji (ustoz ham ko'ra oladi)
+class ReportHandleIn(BaseModel):
+    action: str
+    resolution: str | None = Field(default=None, max_length=500)
+    mark_review: bool = False
+
+
+@router.get("/question-reports")
+def question_reports(status: str = Query("open"), limit: int = Query(30, ge=1, le=50), offset: int = Query(0, ge=0), user=Depends(teacher_only), conn=Depends(get_conn)):
+    return qreports.list_reports(conn, status, limit, offset)
+
+
+@router.post("/question-reports/{report_id}")
+def handle_report(report_id: int, body: ReportHandleIn, user=Depends(teacher_only), conn=Depends(get_conn)):
+    return qreports.handle(conn, user["id"], report_id, body.action, body.resolution, body.mark_review)

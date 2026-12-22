@@ -77,3 +77,15 @@ def expenses_csv(conn, branch_id=None) -> str:
     for r in conn.execute(sql + " ORDER BY x.expense_date DESC, x.id DESC", args):
         w.writerow([r[0], r[1], r[2], r[3], r[4] or ""])
     return buf.getvalue()
+
+
+def audit_csv(conn, limit: int = 5000, **flt) -> str:
+    from .founder import _audit_where
+    buf = io.StringIO()
+    w = _csv_writer(buf)
+    w.writerow(["id", "vaqt (UTC)", "foydalanuvchi", "amal", "obyekt", "obyekt id", "oldin", "keyin"])
+    wh, a = _audit_where(p="l.", **flt)
+    for r in conn.execute("SELECT l.id,l.created_at,COALESCE(u.username,'tizim') actor,l.action,l.entity_type,l.entity_id,l.before_data,l.after_data "
+                          "FROM audit_logs l LEFT JOIN users u ON u.id=l.actor_id" + wh + " ORDER BY l.id DESC LIMIT ?", (*a, max(1, min(limit, 20000)))):
+        w.writerow(list(r))
+    return buf.getvalue()

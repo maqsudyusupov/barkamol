@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.11.0] — 2026-12-22 (audit report, Phase 1)
+### Platform
+- **T-12** Numbered migrations (`app/migrations.py`) with a `schema_version` table; each migration runs once inside a transaction and rolls back on failure. Existing databases start at baseline 1.
+- **T-19** Simulator rules (question count, duration, pass %) moved to `system_settings` (defaults unchanged: 20 / 25 min / 90%). XP rules are untouched.
+- **R-01/R-02** Developer/Founder "Tizim → Holat" panel (latency, disk, DB sizes, backup, background jobs) and Developer-only "Xato jurnali" (search by request code).
+- **B-08** Audit log filters (action, object, dates, text), before/after diff view, Developer CSV export.
+### Teachers & founders
+- **U-01** "At-risk" students (inactivity, low accuracy, many open mistakes, absences, near exam with low readiness) for teachers and founders.
+- **U-02** Group heat-map (students × topics). **U-03** private teacher notes per student (author-only edit).
+- **B-01** Founder home: attention list, 6-month charts, branch comparison. **B-04** State-exam results (date, result, attempt, pass rate by month/group/teacher, readiness forecast).
+### Students
+- **O-03** Per-option "why this is wrong" notes + "Xato tahlili" with lesson link. **O-04** Road-sign flashcards (Leitner boxes) and mini-quiz. **O-05** "Muammo bor" question reports with staff triage (3 distinct reports auto-flag a question for review).
+- **O-08** Telegram reminders: lesson time (group schedule), weekly balance, daily goal, teacher/admin messages. Per-user opt-out and a global switch.
+- **D-02** Menu grouped into sections. None of the new features award XP.
+
 ## [2.10.0] — 2026-12-21 (audit report, Phase 0 "quick wins")
 ### Security / reliability
 - **T-01** Founder/Developer password rule is now enforced when changing one's own password; common/digits-only passwords rejected.

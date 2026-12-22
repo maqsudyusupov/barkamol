@@ -8,10 +8,10 @@ Only the latest release receives security fixes.
 
 | Version | Supported |
 |---|---|
-| 2.10.x | ✅ |
-| < 2.10 | ❌ |
+| 2.11.x | ✅ |
+| < 2.11 | ❌ |
 
-## Hardening notes (2.10)
+## Hardening notes (2.11)
 
 - **Passwords:** Founder/Developer passwords need 12+ characters and may not be digits-only; common passwords (`12345678`, `qwerty123`, …) are rejected for every role, on creation, reset **and** self-service change (the change path previously skipped the role rule).
 - **CSV exports** neutralise spreadsheet-formula injection (cells starting with `= + - @` get a leading apostrophe).

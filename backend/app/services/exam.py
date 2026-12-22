@@ -26,12 +26,25 @@ EXAM_QUESTIONS, EXAM_SECONDS, PASS_PERCENT = 20, 25 * 60, 90
 SECONDS_PER_QUESTION = EXAM_SECONDS // EXAM_QUESTIONS
 
 
-def default_deadline(now, total: int) -> str:
-    return _iso(now + timedelta(seconds=total * SECONDS_PER_QUESTION))
+def sim_rules(conn) -> tuple[int, int, int]:
+    """Simulyator/standart qoidalar (T-19): Boshqaruvchi sozlamalaridan; defaultlar yuqoridagi doimiylar bilan bir xil."""
+    from . import settings as sysset
+    try:
+        a = sysset.get_all(conn)
+        n, secs, pct = int(a["sim_question_count"]), int(a["sim_duration_seconds"]), int(a["sim_pass_percent"])
+    except Exception:
+        return EXAM_QUESTIONS, EXAM_SECONDS, PASS_PERCENT
+    return n, secs, pct
 
 
-def default_pass(total: int) -> int:
-    return math.ceil(total * PASS_PERCENT / 100)
+def default_deadline(now, total: int, conn=None) -> str:
+    n, secs, _ = sim_rules(conn) if conn is not None else (EXAM_QUESTIONS, EXAM_SECONDS, PASS_PERCENT)
+    return _iso(now + timedelta(seconds=total * max(1, secs // max(1, n))))
+
+
+def default_pass(total: int, conn=None) -> int:
+    pct = sim_rules(conn)[2] if conn is not None else PASS_PERCENT
+    return math.ceil(total * pct / 100)
 
 
 def _now() -> datetime:
@@ -147,7 +160,7 @@ def start_attempt(conn, student_id: int, kind: str, profile_id: int | None = Non
                 need(qids and bad == 0, 409, "conflict", "Testdagi savollar hozir mavjud emas.")
                 real_kind, feedback, shuffle = "assignment", "immediate", bool(t["shuffle_options"])
                 limit_dt = from_iso(a["deadline_at"])
-                own = t["time_limit_seconds"] or len(qids) * SECONDS_PER_QUESTION
+                own = t["time_limit_seconds"] or len(qids) * max(1, sim_rules(conn)[1] // max(1, sim_rules(conn)[0]))
                 deadline = _iso(min(limit_dt, now + timedelta(seconds=own)))
                 pass_score = math.ceil(len(qids) * a["pass_percent"] / 100)
                 test_ref, assign_ref = t["id"], a["id"]
@@ -195,9 +208,10 @@ def start_attempt(conn, student_id: int, kind: str, profile_id: int | None = Non
                     if t["time_limit_seconds"]:
                         deadline = _iso(now + timedelta(seconds=t["time_limit_seconds"]))
                 elif mode == "simulator":       # haqiqiy imtihon: bazadan tasodifiy 20 savol
-                    qids = _pick(conn, EXAM_QUESTIONS, exam_safe=True)
-                    need(len(qids) == EXAM_QUESTIONS, 409, "not_enough_questions",
-                         f"Imtihon simulyatori uchun bazada kamida {EXAM_QUESTIONS} ta nashr qilingan savol bo'lishi kerak (hozir: {len(qids)}).")
+                    sim_n = sim_rules(conn)[0]
+                    qids = _pick(conn, sim_n, exam_safe=True)
+                    need(len(qids) == sim_n, 409, "not_enough_questions",
+                         f"Imtihon simulyatori uchun bazada kamida {sim_n} ta nashr qilingan savol bo'lishi kerak (hozir: {len(qids)}).")
                     _rng.shuffle(qids)
                     label = "simulator"
                 elif mode == "marathon":
@@ -234,9 +248,9 @@ def start_attempt(conn, student_id: int, kind: str, profile_id: int | None = Non
                     _rng.shuffle(qids)
                     label = "review" if review_only else "saved" if saved_only else "mistakes" if mistakes_only else None
             if deadline is None:
-                deadline = default_deadline(now, len(qids))
+                deadline = default_deadline(now, len(qids), conn)
             if pass_score is None:
-                pass_score = default_pass(len(qids))
+                pass_score = default_pass(len(qids), conn)
             c = conn.execute(
                 "INSERT INTO test_attempts(student_id,kind,exam_profile_id,profile_version,test_id,assignment_id,feedback_policy,"
                 "started_at,deadline_at,pass_score,total,ticket_id,mode_label) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -303,7 +317,7 @@ def _public_q(row, answer, reveal: bool) -> dict:
          "options": c["options"], "multi": len(c["correct"]) > 1, "flagged": bool(row["flagged"]),
          "selected": json.loads(answer["selected"]) if answer else []}
     if reveal and answer:
-        d["is_correct"] = bool(answer["is_correct"]); d["correct"] = c["correct"]; d["explanation"] = c.get("explanation", "")
+        d["is_correct"] = bool(answer["is_correct"]); d["correct"] = c["correct"]; d["explanation"] = c.get("explanation", ""); d["option_notes"] = c.get("option_notes") or {}
     return d
 
 
@@ -372,7 +386,7 @@ def answer(conn, student_id: int, attempt_id: int, question_id: int, selected: l
                 result = {"saved": True}
                 if immediate:
                     learning.record_result(conn, student_id, question_id, bool(ok))
-                    result.update({"is_correct": bool(ok), "correct": c["correct"], "explanation": c.get("explanation", "")})
+                    result.update({"is_correct": bool(ok), "correct": c["correct"], "explanation": c.get("explanation", ""), "option_notes": c.get("option_notes") or {}})
     if expired:
         raise ServiceError(409, "time_expired", "Vaqt tugadi. Urinish avtomatik yakunlandi.")
     return result
@@ -418,7 +432,7 @@ def result_for(conn, attempt_id: int, include_review: bool = True) -> dict:
             review.append({"number": r["order_number"], "question_id": r["question_id"], "text": c["text"], "media": c.get("media"), "needs_image": bool(c.get("needs_image") and not c.get("media")),
                            "options": c["options"], "selected": json.loads(ans["selected"]) if ans else [],
                            "correct": c["correct"], "is_correct": bool(ans and ans["is_correct"]),
-                           "explanation": c.get("explanation", "")})
+                           "explanation": c.get("explanation", ""), "option_notes": c.get("option_notes") or {}})
         d["review"] = review
     return d
 

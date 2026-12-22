@@ -33,7 +33,8 @@ function attendancePanel(base, groupId) {
 route("/", async () => {
   if (state.user.role !== "teacher") return false;
   const r = await api("GET", "/teacher/groups");
-  return h("div", null, h("h1", { text: "Mening guruhlarim" }), r.items.length
+  const risk = await teacherRiskCard().catch(() => null);
+  return h("div", null, h("h1", { text: "Mening guruhlarim" }), risk, r.items.length
     ? h("div", { class: "grid two" }, r.items.map((g) => h("section", { class: "card" }, h("h2", null, h("a", { href: `#/teacher/groups/${g.id}`, text: g.name })),
       h("div", { class: "muted", text: `${g.branch_name}${g.course_name ? " · " + g.course_name : ""}` }), h("div", { text: `O'quvchilar: ${g.members}` }),
       h("div", { class: "row", style: "margin-top:10px" }, h("a", { class: "btn sm", href: `#/teacher/groups/${g.id}`, text: "Ochish" })))))
@@ -60,6 +61,7 @@ route("/teacher/groups/:id", async ({ id }) => {
           r.top_questions.length ? h("button", { class: "btn", type: "button", text: "▶ Shu savollarni birga yechish", onclick: () => startPractice({ source: "group_mistakes", group_id: +id, count: 20 }) }) : null,
           table(["Savol", "Mavzu", "O'quvchilar", "Xatolar"], r.top_questions.map((q) => [h("a", { href: `#/teacher/groups/${id}/q/${q.question_id}`, text: trunc(q.text, 110) }), q.topic, q.students, q.wrongs]), "Xatolar yo'q")));
     } },
+    { label: "Xarita", render: () => heatmapTab("/teacher", id) },
     { label: "Reyting", render: async () => { const r = await api("GET", `/teacher/groups/${id}/leaderboard?period=week`); return card("Shu hafta (top 50)", boardTable(r)); } },
     { label: "Davomat", render: async () => card(null, attendancePanel("/teacher", id)) },
   ]));
@@ -75,6 +77,7 @@ route("/teacher/students/:id", async ({ id }) => {
       stat("Qolgan xatolar", r.mistakes_active, `tozalangan: ${r.mistakes_mastered}`), stat("Ball (hafta)", r.points.week, `jami: ${r.points.all} XP`),
       stat("Davomat", r.attendance.percent == null ? "—" : r.attendance.percent + "%", `${r.attendance.present} / ${r.attendance.total} dars`),
       stat("Test ishlagan vaqti", fmtDur(r.time_spent.total_sec), `7 kun: ${fmtDur(r.time_spent.week_sec)} · 30 kun: ${fmtDur(r.time_spent.month_sec)}`)),
+    await notesCard(id),
     r.mistakes.length ? h("div", { class: "row", style: "margin-top:10px" }, h("button", { class: "btn", type: "button", text: "▶ Xatolari ustida birga ishlash", onclick: () => startPractice({ source: "student_mistakes", student_id: +id, count: 20 }) })) : null,
     r.mistakes.length ? card("Qolgan xatolari", table(["Savol", "Mavzu", "Xatolar", "So'nggi xato"], r.mistakes.map((m) => [trunc(m.text, 110), m.topic, m.wrong_count, fmtD(m.last_wrong_at)]))) : null,
     r.attendance.items.length ? card("Davomat tarixi", table(["Sana", "Holat", "Izoh"], r.attendance.items.slice(0, 30).map((a) => [fmtD(a.lesson_date), ATT_LABEL[a.status] || a.status, a.note || "—"]))) : null,

@@ -315,7 +315,34 @@ def check_exam_profile(conn: sqlite3.Connection, profile_id: int) -> dict:
         return {"ok": False, "available": available, "message": e.message}
 
 
-def list_audit(conn: sqlite3.Connection, limit: int = 20, offset: int = 0) -> list[dict]:
+def _audit_where(actor_id=None, action=None, entity_type=None, date_from=None, date_to=None, q=None, p=""):
+    where, args = [], []
+    if actor_id:
+        where.append(p + "actor_id=?"); args.append(actor_id)
+    if action:
+        where.append(p + "action LIKE ? ESCAPE '\\'"); args.append(action.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
+    if entity_type:
+        where.append(p + "entity_type=?"); args.append(entity_type)
+    if date_from:
+        where.append(p + "created_at>=?"); args.append(date_from)
+    if date_to:
+        where.append(p + "created_at<?"); args.append(date_to + "~")
+    if q:
+        where.append(f"({p}entity_id=? OR {p}after_data LIKE ? ESCAPE '\\' OR {p}before_data LIKE ? ESCAPE '\\')")
+        like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        args += [q, like, like]
+    return (" WHERE " + " AND ".join(where)) if where else "", args
+
+
+def list_audit(conn: sqlite3.Connection, limit: int = 20, offset: int = 0, **flt) -> list[dict]:
+    """B-08: filtrlar — foydalanuvchi, amal (prefiks), obyekt turi, sana oralig'i, matn. Har yozuvda actor nomi."""
     limit = max(1, min(limit, 50))
+    w, a = _audit_where(**flt)
     return [dict(r) for r in conn.execute(
-        "SELECT * FROM audit_logs ORDER BY id DESC LIMIT ? OFFSET ?", (limit, max(0, offset)))]
+        "SELECT l.*,COALESCE(u.username,'tizim') AS actor FROM (SELECT * FROM audit_logs" + w + " ORDER BY id DESC LIMIT ? OFFSET ?) l "
+        "LEFT JOIN users u ON u.id=l.actor_id ORDER BY l.id DESC", (*a, limit, max(0, offset)))]
+
+
+def audit_facets(conn) -> dict:
+    return {"actions": [r[0] for r in conn.execute("SELECT DISTINCT substr(action,1,instr(action||'.','.')-1) FROM audit_logs ORDER BY 1")],
+            "entities": [r[0] for r in conn.execute("SELECT DISTINCT entity_type FROM audit_logs ORDER BY 1")]}

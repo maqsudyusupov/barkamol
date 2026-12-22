@@ -291,10 +291,12 @@ route("/run/:id", async ({ id }, onLeave) => {
       })),
       !locked && !q.multi ? h("p", { class: "kbd-hint muted", "aria-hidden": "true", text: "Klaviatura: 1–4 yoki A–D — javob · ← → — savollar · Enter — keyingi" }) : null,
       locked ? h("div", { class: "explain " + (q.is_correct ? "ok" : "bad"), role: "status" }, h("strong", { text: q.is_correct ? "To'g'ri! " : "Noto'g'ri. " }),
-        q.is_correct ? "" : `To'g'ri javob: ${q.options.filter((o) => q.correct.includes(o.key)).map((o) => o.text).join(", ")}. `, q.explanation || "") : null);
+        q.is_correct ? "" : `To'g'ri javob: ${q.options.filter((o) => q.correct.includes(o.key)).map((o) => o.text).join(", ")}. `, q.explanation || "") : null,
+      locked && !q.is_correct ? optionNotes(q.options, q.option_notes, q.selected, q.correct) : null);
     const last = idx === data.total - 1;
     clear(foot).append(
       h("button", { class: "btn ghost" + (saved.has(q.question_id) ? " on" : ""), type: "button", "aria-pressed": saved.has(q.question_id), text: saved.has(q.question_id) ? "★ Saqlangan" : "☆ Saqlash", onclick: () => toggleSave(q) }),
+      locked ? reportBtn(q.question_id) : null,
       !locked && q.multi ? h("button", { class: "btn", type: "button", disabled: !(pending && pending.length) || busy, text: "Javobni tasdiqlash", onclick: () => send(q, pending) }) : null,
       last ? h("button", { class: "btn ok", type: "button", disabled: !locked, text: "Yakunlash", onclick: () => finish() })
         : h("button", { class: "btn", type: "button", disabled: !locked, text: "Keyingi →", onclick: () => { idx++; pending = null; shownAt = Date.now(); draw(); window.scrollTo({ top: 0 }); } }));
@@ -314,7 +316,9 @@ function reviewList(review) {
     mediaView(r.media, { small: true }),
     r.options.map((o) => h("div", { class: "rev-opt " + (r.correct.includes(o.key) ? "is-correct" : r.selected.includes(o.key) ? "is-wrong" : "") },
       (r.correct.includes(o.key) ? "✓ " : r.selected.includes(o.key) ? "✗ " : "• ") + o.text, r.selected.includes(o.key) ? h("small", { text: "  (sizning javobingiz)" }) : null)),
-    r.explanation ? h("div", { class: "explain", text: r.explanation }) : null)));
+    r.explanation ? h("div", { class: "explain", text: r.explanation }) : null,
+    r.is_correct ? null : optionNotes(r.options, r.option_notes, r.selected, r.correct),
+    state.user.role === "student" ? h("div", { class: "row", style: "margin-top:6px" }, reportBtn(r.question_id)) : null)));
 }
 route("/result/:id", async ({ id }) => {
   const r = await api("GET", `/exam/${id}/result`);
@@ -420,8 +424,8 @@ route("/mistakes", async () => {
   return h("div", null, h("div", { class: "row between" }, h("h1", { text: "Xatolarim" }),
     r.active ? h("button", { class: "btn", type: "button", text: "Xatolar ustida mashq", onclick: () => startAttempt({ kind: "practice", count: 10, mistakes_only: true }) }) : null),
     card(null, h("p", { class: "muted", text: r.active ? `Qolgan xatolar: ${r.active}. Savolga ketma-ket ${need} marta to'g'ri javob bersangiz, u ro'yxatdan o'chadi.` : "" }),
-      table(["Savol", "Mavzu", "Xatolar", "Ketma-ket to'g'ri", "So'nggi xato"], r.items.map((m) => [h("div", null, trunc(m.text, 120), mediaView(m.media, { small: true })), m.topic, m.wrong_count,
-        `${m.consecutive_correct} / ${m.needed}`, fmtD(m.last_wrong_at)]), "Xato qolmadi — siz kuchlisiz 😎")));
+      table(["Savol", "Mavzu", "Xatolar", "Ketma-ket to'g'ri", "So'nggi xato", ""], r.items.map((m) => [h("div", null, trunc(m.text, 120), mediaView(m.media, { small: true })), m.topic, m.wrong_count,
+        `${m.consecutive_correct} / ${m.needed}`, fmtD(m.last_wrong_at), m.available ? h("button", { class: "btn ghost sm", type: "button", text: "Izoh", onclick: () => explainMistake(m.question_id).catch(fail) }) : ""]), "Xato qolmadi — siz kuchlisiz 😎")));
 });
 
 /* ---------- saqlangan savollar: belgilab qo'yilgan savollar + shaxsiy izoh ---------- */
@@ -522,5 +526,6 @@ route("/signs", async () => {
   groupSel.addEventListener("change", () => { st.group = groupSel.value; load().catch(fail); });
   let t; search.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { st.q = search.value.trim(); load().catch(fail); }, 300); });
   await load();
-  return h("div", null, h("h1", { text: "Yo'l belgilari" }), card(null, h("div", { class: "row" }, search, groupSel), box));
+  return h("div", null, h("h1", { text: "Yo'l belgilari" }), h("div", { class: "row", style: "margin-bottom:12px" }, h("a", { class: "btn", href: "#/signs/cards", text: "Kartochkalar" }), h("a", { class: "btn ghost", href: "#/signs/quiz", text: "Mini-test" })),
+    card(null, h("div", { class: "row" }, search, groupSel), box));
 });

@@ -5,12 +5,12 @@
 **A modern, fast, self-hosted theory-learning platform for driving schools.**
 Practice tests, exam simulation, group management, finance and a multiplayer quiz — in a single lightweight FastAPI app.
 
-![Version](https://img.shields.io/badge/version-2.10.0-6e8efb?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.11.0-6e8efb?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![Frontend](https://img.shields.io/badge/frontend-vanilla%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Tests](https://img.shields.io/badge/tests-229%20passing-2ea44f?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-244%20passing-2ea44f?style=flat-square)
 ![UI language](https://img.shields.io/badge/UI-Uzbek%20🇺🇿-1eb53a?style=flat-square)
 
 [Screenshots](#-screenshots) · [Features](#-features) · [Quick start](#-quick-start) · [Deployment](#-deployment) · [Configuration](#-configuration) · [Security](#-security) · [Changelog](CHANGELOG.md)
@@ -172,7 +172,7 @@ All screenshots use the bundled demo data (dark theme by default; a light theme 
 | Auth | Server-side sessions (HttpOnly cookie), Argon2id, CSRF token |
 | Frontend | Vanilla JS, HTML, CSS — no build step, no framework |
 | Deploy | Ubuntu / Debian, systemd, nginx, Let's Encrypt |
-| Tests | pytest (229 passing) |
+| Tests | pytest (244 passing) |
 
 ## 🚀 Quick start
 
@@ -302,7 +302,7 @@ barkamol/
 │  │  ├─ routers/     auth, founder, content, teacher, student, battles, social,
 │  │  │               profile, notifications, media, site
 │  │  └─ services/    business logic (auth, finance, exam, battles, assignments, usage, …)
-│  └─ tests/          229 tests (service level + security)
+│  └─ tests/          244 tests (service level + security)
 ├─ frontend/
 │  ├─ index.html  app.html  404.html
 │  ├─ css/            tokens.css  glass.css  landing.css  app.css

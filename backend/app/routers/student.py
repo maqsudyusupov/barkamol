@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from ..deps import get_conn, student_only
-from ..services import content, exam, finance, learning, materials, points, student as svc
+from ..services import content, exam, finance, flashcards, learning, materials, points, qreports, student as svc
 
 router = APIRouter(prefix="/api/v1", tags=["student"])
 
@@ -217,6 +217,52 @@ def signs(group_name: str | None = None, q: str | None = None, user=Depends(stud
     return learning.list_signs(conn, False, group_name, q)
 
 
+@router.get("/student/signs/deck")
+def signs_deck(group_name: str | None = None, limit: int = Query(20, ge=1, le=50), user=Depends(student_only), conn=Depends(get_conn)):
+    return flashcards.deck(conn, user["id"], group_name, limit)
+
+
+@router.get("/student/signs/quiz")
+def signs_quiz(n: int = Query(10, ge=3, le=20), group_name: str | None = None, user=Depends(student_only), conn=Depends(get_conn)):
+    return flashcards.quiz(conn, n, group_name)
+
+
 @router.get("/student/signs/{sid}")
 def sign(sid: int, user=Depends(student_only), conn=Depends(get_conn)):
     return learning.get_sign(conn, sid, False)
+
+
+# ---------- O-03: xato izohi
+@router.get("/student/mistakes/{qid}/explain")
+def explain_mistake(qid: int, user=Depends(student_only), conn=Depends(get_conn)):
+    return learning.explain_mistake(conn, user["id"], qid)
+
+
+# ---------- O-05: savolda muammo bor
+class ReportIn(BaseModel):
+    reason: str
+    comment: str | None = Field(default=None, max_length=500)
+
+
+@router.post("/student/questions/{qid}/report", status_code=201)
+def report_question(qid: int, body: ReportIn, user=Depends(student_only), conn=Depends(get_conn)):
+    return qreports.report(conn, user["id"], qid, body.reason, body.comment)
+
+
+# ---------- O-04: belgi flashcard'lari va mini-test (XP yo'q)
+class RateIn(BaseModel):
+    known: bool
+
+
+class QuizCheckIn(BaseModel):
+    choice_id: int
+
+
+@router.post("/student/signs/{sid}/rate")
+def signs_rate(sid: int, body: RateIn, user=Depends(student_only), conn=Depends(get_conn)):
+    return flashcards.rate(conn, user["id"], sid, body.known)
+
+
+@router.post("/student/signs/{sid}/quiz-check")
+def signs_quiz_check(sid: int, body: QuizCheckIn, user=Depends(student_only), conn=Depends(get_conn)):
+    return flashcards.check(conn, sid, body.choice_id)

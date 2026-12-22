@@ -137,7 +137,7 @@ def health_report(conn, cfg) -> dict:
         "db": {"accounts_mb": round(_size(cfg.db_path) / 1048576, 1), "accounts_wal_mb": round(_size(cfg.db_path + "-wal") / 1048576, 1),
                "content_mb": round(_size(cpath) / 1048576, 1), "content_wal_mb": round(_size(cpath + "-wal") / 1048576, 1)},
         "disk": {"free_percent": free_pct, "free_gb": round(du.free / 1073741824, 1)},
-        "latency": latency_stats(), "errors_24h": errs24, "sweeper": {**(sweeper or {}), "problem": sw_problem}, "backup": bk,
+        "latency": latency_stats(), "errors_24h": errs24, "jobs": {k: dict(v) for k, v in JOBS.items()}, "sweeper": {**(sweeper or {}), "problem": sw_problem}, "backup": bk,
         "active_sessions": conn.execute("SELECT COUNT(*) FROM user_sessions WHERE revoked_at IS NULL").fetchone()[0],
         "battles_active": conn.execute("SELECT COUNT(*) FROM battles WHERE status IN ('lobby','active')").fetchone()[0]
         if conn.execute("SELECT 1 FROM sqlite_master WHERE name='battles'").fetchone() else 0,
