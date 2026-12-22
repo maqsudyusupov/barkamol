@@ -439,3 +439,26 @@ img.zoomable { cursor: zoom-in; }
 .trace { white-space: pre-wrap; word-break: break-word; font-size: .8rem; max-height: 60vh; overflow: auto; }
 
 .langbar { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; } .langbar .chip { padding: 5px 12px; font-size: 13px; }
+
+/* ===== iOS 18 uslubi: tekis yuzalar, to'liq enli panellar ===== */
+.topbar{top:0;margin:0;width:auto;max-width:none;border:0;border-bottom:.5px solid var(--border);border-radius:0;background:var(--bar);box-shadow:none;
+ padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))}
+@media (min-width:1160px){.topbar{margin:0;width:auto}}
+.tabbar{left:0;right:0;bottom:0;max-width:none;margin:0;border:0;border-top:.5px solid var(--border);border-radius:0;background:var(--bar);box-shadow:none;
+ padding:4px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+.tabbar a,.tabbar button{border-radius:8px;font-weight:500}.tabbar a.active,.tabbar button.active{color:var(--primary)}
+.tabbar .nav-ic,.tabbar a.active .nav-ic{width:44px;background:none;color:inherit;box-shadow:none}
+@media (max-width:1023px){body.has-nav main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}#toasts{bottom:calc(68px + env(safe-area-inset-bottom))!important}}
+.drawer{top:0;bottom:0;left:0;border:0;border-right:.5px solid var(--border);border-radius:0;background:var(--surface-solid);padding-top:env(safe-area-inset-top)}
+@media (min-width:1024px){body.has-nav{padding-left:276px}body.has-nav .drawer{box-shadow:none}body.has-nav .topbar{margin-left:0}}
+.drawer-nav a{border-radius:10px}
+.card,.stat,.item,.sign{background:var(--surface);border:0;box-shadow:none}
+.card .card,.modal .card{background:var(--surface2)}
+.btn{border-radius:12px;border-color:transparent;box-shadow:none;font-weight:600}.btn.sm{border-radius:8px}
+.btn.ghost{background:var(--surface2);color:var(--primary);box-shadow:none}
+.btn.danger{background:var(--bad);color:#fff}.btn.ok{background:#34c759;color:#fff}
+input,select,textarea{box-shadow:none}
+.tabs{border-radius:9px;padding:2px;gap:2px}
+.tab,.tab.active{border-radius:7px}.tab.active{background:var(--surface-solid);color:var(--text);box-shadow:0 3px 8px rgba(0,0,0,.12)}
+:root:not([data-theme="light"]) .tab.active{background:#636366}.tab.active .ic{color:inherit}
+.card,.stat,.item,.sign{border-radius:12px}.brand-mark{box-shadow:none;border-radius:8px}

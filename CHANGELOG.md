@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.12.3] — 2026-12-22
+
+### Changed
+- Refreshed the landing page and app with a flatter iOS 18-inspired visual style, including updated system colors, full-width navigation bars, and simplified cards, buttons, tabs, and controls.
+- Synchronized browser and PWA theme colors with the updated dark and light palettes.
+
 ## [2.12.2] — 2026-12-22
 
 ### Fixed
@@ -234,3 +240,4 @@ Older entries were condensed when the documentation was translated to English.
 [2.4.0]: ../../compare/v2.3.1...v2.4.0
 [2.3.1]: ../../compare/v2.3.0...v2.3.1
 [2.3.0]: ../../releases/tag/v2.3.0
+[2.12.3]: ../../compare/v2.12.2...v2.12.3

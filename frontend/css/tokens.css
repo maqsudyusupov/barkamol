@@ -92,3 +92,15 @@ html.lite, html.lite[data-theme="dark"], html.lite[data-theme="light"] { --blur:
 html.lite body::before { display: none; }
 html.lite body { background: radial-gradient(90vmax 60vmax at 0 0, var(--mesh-a), transparent 70%), radial-gradient(90vmax 60vmax at 100% 100%, var(--mesh-b), transparent 70%), var(--bg); }
 @media (prefers-reduced-transparency: reduce) { :root { --blur: none; --surface: var(--surface-solid); --field: var(--surface-solid); } }
+
+/* ===== iOS 18 palitrasi (tizim ranglari) ===== */
+:root{--bg:#000;--text:#fff;--muted:#98989f;--primary:#0a84ff;--primary-2:#409cff;--primary-text:#fff;--on-grad:#fff;--on-grad2:#fff;--primary-soft:rgba(10,132,255,.18);
+--pink:#ff375f;--peach:#ff9f0a;--mint:#63e6e2;--sky:#64d2ff;--ok:#30d158;--ok-soft:rgba(48,209,88,.18);--warn:#ff9f0a;--warn-soft:rgba(255,159,10,.18);--bad:#ff453a;--bad-soft:rgba(255,69,58,.18);
+--gold:#ffd60a;--orange:#ff9f0a;--purple:#5e5ce6;--teal:#40c8e0;--surface:#1c1c1e;--surface-solid:#1c1c1e;--surface2:rgba(118,118,128,.24);--border:rgba(84,84,88,.6);--field:#2c2c2e;
+--glass-hi:transparent;--glass-edge:transparent;--sheen:transparent;--rim-l:transparent;--rim-r:transparent;--glow:transparent;--mesh-a:transparent;--mesh-b:transparent;--mesh-c:transparent;--mesh-d:transparent;
+--shadow:0 0 0 0 transparent;--shadow-lg:0 12px 32px rgba(0,0,0,.45);--blur:saturate(1.8) blur(20px);--bar:rgba(22,22,23,.86);--radius:12px;--r-md:12px;--r-sm:10px;
+--grad:linear-gradient(#0a84ff,#0a84ff);--grad-2:linear-gradient(#5e5ce6,#5e5ce6);--silver:linear-gradient(#0a84ff,#0a84ff);--btn-glow:transparent;--asphalt:#000;--on-accent:#fff}
+:root[data-theme="light"]{--bg:#f2f2f7;--text:#000;--muted:#6c6c70;--primary:#007aff;--primary-2:#3395ff;--primary-soft:rgba(0,122,255,.12);
+--pink:#ff2d55;--peach:#ff9500;--mint:#00c7be;--sky:#32ade6;--ok:#248a3d;--ok-soft:rgba(52,199,89,.16);--warn:#c93400;--warn-soft:rgba(255,149,0,.16);--bad:#d70015;--bad-soft:rgba(255,59,48,.13);
+--gold:#b25000;--orange:#ff9500;--purple:#5856d6;--teal:#30b0c7;--surface:#fff;--surface-solid:#fff;--surface2:rgba(118,118,128,.12);--border:rgba(60,60,67,.18);--field:#fff;
+--shadow-lg:0 12px 32px rgba(0,0,0,.14);--bar:rgba(249,249,249,.88);--grad:linear-gradient(#007aff,#007aff);--grad-2:linear-gradient(#5856d6,#5856d6);--silver:linear-gradient(#007aff,#007aff);--asphalt:#f2f2f7}

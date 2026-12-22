@@ -287,3 +287,11 @@ html.rm .reveal { opacity: 1 !important; transform: none !important; transition:
 /* v6 */
 .cat .letter, .steps .dot { background: var(--grad-2); color: var(--on-grad2); }
 .eyebrow { color: var(--primary); }
+
+/* ===== iOS 18 uslubi ===== */
+.btn{border-radius:12px}
+.btn-accent{background:var(--primary);color:#fff;border-color:transparent;box-shadow:none}
+.btn-line{background:var(--surface2);color:var(--primary);border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.hero-art{border:0;border-radius:20px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.hero-art svg{border-radius:12px}
+header .bar,.mbar{background:var(--bar);box-shadow:none;border:.5px solid var(--border);border-radius:14px}
+nav a{border-radius:8px}
