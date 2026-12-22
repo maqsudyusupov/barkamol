@@ -345,9 +345,9 @@ function table(headers, rows, empty = "Ma'lumot yo'q") {
 }
 function pager(st, load) {
   return h("div", { class: "pager" },
-    h("button", { class: "btn ghost sm", type: "button", disabled: st.offset === 0, text: "← Oldingi", onclick: () => { st.offset = Math.max(0, st.offset - st.limit); load(); } }),
+    h("button", { class: "btn ghost sm", type: "button", disabled: st.offset === 0, onclick: () => { st.offset = Math.max(0, st.offset - st.limit); load(); } }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Oldingi" })),
     h("span", { class: "muted", text: `${st.offset + 1}–${st.offset + st.count}` }),
-    h("button", { class: "btn ghost sm", type: "button", disabled: st.count < st.limit, text: "Keyingi →", onclick: () => { st.offset += st.limit; load(); } }));
+    h("button", { class: "btn ghost sm", type: "button", disabled: st.count < st.limit, onclick: () => { st.offset += st.limit; load(); } }, h("span", { class: "lbl-t", text: "Keyingi" }), icon("arrow-right")));
 }
 const stat = (label, value, sub, cls = "") => h("div", { class: "stat " + cls }, h("div", { class: "stat-v", text: value }), h("div", { class: "stat-l", text: label }), sub && h("div", { class: "stat-s", text: sub }));
 const card = (title, ...kids) => h("section", { class: "card" }, title && h("h2", { text: title }), kids);
@@ -381,14 +381,21 @@ async function render() {
       const node = await r.render(params, (fn) => { router.cleanup = fn; });
       if (node === false) continue;   // bu marshrut boshqa rol uchun — keyingisini sinab ko'ramiz
       if (node) clear(view).append(node);
-      if (state.user.status === "blocked") view.prepend(h("div", { class: "blocked-note" }, h("span", { text: "🔒 Akkauntingiz bloklangan" }), h("a", { class: "btn ghost sm", href: "#/", text: "← Orqaga" })));
+      if (state.user.status === "blocked") view.prepend(h("div", { class: "blocked-note" }, h("span", { text: "🔒 Akkauntingiz bloklangan" }), h("a", { class: "btn ghost sm", href: "#/" }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Orqaga" }))));
     } catch (e) { clear(view).append(card("Xatolik", h("p", { class: "error", text: e.message || "Xatolik" }))); fail(e); }
     document.querySelectorAll("#nav a, #tabbar a, #who").forEach((a) => a.classList.toggle("active", path === a.getAttribute("href").slice(1) ||
       (a.getAttribute("href") !== "#/" && path.startsWith(a.getAttribute("href").slice(1) + "/"))));
     $("#view").focus({ preventScroll: true });
     return;
   }
-  clear(view).append(card("Sahifa topilmadi", h("a", { href: "#/", text: "Bosh sahifaga qaytish" })));
+  clear(view).append(card("Sahifa topilmadi", h("p", { class: "muted", text: "Siz izlagan sahifa mavjud emas yoki ko'chirilgan." }),
+    h("div", { class: "row" }, h("a", { class: "btn", href: "#/", text: "Bosh sahifaga qaytish" }), h("button", { class: "btn ghost", type: "button", text: "Orqaga", onclick: () => history.back() }))));
+}
+
+/* Yoqish/o'chirish tumbleri (galochka o'rniga). `input` — odatdagi checkbox element, shuning uchun .checked va "change" avvalgidek ishlaydi. */
+function switchRow(title, hint, input) {
+  input.classList.add("sw"); input.setAttribute("role", "switch");
+  return h("label", { class: "sw-row" }, h("span", { class: "sw-text" }, h("strong", { text: title }), hint ? h("small", { class: "muted", text: hint }) : null), input);
 }
 window.addEventListener("hashchange", render);
 

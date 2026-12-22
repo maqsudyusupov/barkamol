@@ -81,13 +81,17 @@ def test_student_presence_visible_to_other_students_and_hideable(w):
     s1, s2 = sw.s1, sw.s2
     auth.login(sw.db, CFG, _uname(sw, s2), "Temp-pass-1")
     p = social.get_profile(sw.db, s1, s2)
+    assert p["presence_hidden"] is True and p["online"] is False and p["last_seen_at"] is None   # odatda yashirin
+    assert social.get_profile(sw.db, s2, s2)["show_online"] is False
+    assert social.set_privacy(sw.db, s2, show_online=True)["show_online"] is True
+    p = social.get_profile(sw.db, s1, s2)
     assert p["online"] is True and p["last_seen_at"] and p["presence_hidden"] is False
-    assert social.get_profile(sw.db, s2, s1)["online"] is False and social.get_profile(sw.db, s2, s1)["last_seen_at"] is None
     assert social.set_privacy(sw.db, s2, show_online=False)["show_online"] is False
     p = social.get_profile(sw.db, s1, s2)
     assert p["presence_hidden"] is True and p["online"] is False and p["last_seen_at"] is None
     assert social.get_profile(sw.db, s2, s2)["show_online"] is False
     assert social.set_privacy(sw.db, s2, show_birth_date=True)["show_online"] is False   # boshqa sozlama tegmaydi
+    assert social.get_profile(sw.db, s1, s2)["birth_date"]
     social.set_privacy(sw.db, s2, show_online=True)
     found = social.search(sw.db, s1, sw.db.execute("SELECT first_name FROM students WHERE user_id=?", (s2,)).fetchone()[0])["items"]
     assert any(i["id"] == s2 and i["online"] for i in found)

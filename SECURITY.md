@@ -8,7 +8,8 @@ Only the latest release receives security fixes.
 
 | Version | Supported |
 |---|---|
-| 2.12.x | ✅ |
+| 2.13.x | ✅ |
+| 2.12.x | ❌ |
 | 2.11.x | ⚠️ upgrade |
 | < 2.11 | ❌ |
 

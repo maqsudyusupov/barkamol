@@ -939,7 +939,7 @@ def init_db(conn: sqlite3.Connection) -> None:
     conn.execute("UPDATE student_mistakes SET next_review_at=date('now','+1 day') WHERE status='mastered' AND next_review_at IS NULL")
     from .services import usage as _usage
     _usage.backfill(conn)
-    _add_column(conn, "students", "show_online", "INTEGER NOT NULL DEFAULT 1")   # boshqa o'quvchilarga onlayn holatni ko'rsatish
+    _add_column(conn, "students", "show_presence", "INTEGER NOT NULL DEFAULT 0")   # onlayn holat/oxirgi faollikni boshqalarga ko'rsatish; odatda YASHIRIN (eski show_online ustuni endi ishlatilmaydi)
     _add_column(conn, "students", "show_birth_date", "INTEGER NOT NULL DEFAULT 0")   # tug'ilgan kunni boshqalarga ko'rsatish (o'quvchi o'zi tanlaydi)
     # mavjud bazalar uchun migratsiyalar
     _migrate_user_roles(conn)

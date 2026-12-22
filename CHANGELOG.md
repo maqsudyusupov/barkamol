@@ -4,6 +4,34 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.13.0] — 2026-12-22
+
+### Added
+- **Battle question preloading:** all questions (without correct answers) are fetched in a single request (`GET /api/v1/battles/{id}/questions`) and images are prefetched during the countdown, with millisecond-accurate `starts_in_ms` synchronization and a `POST /api/v1/battles/{id}/served` signal so slow connections do not lag behind between questions.
+- **Profile tabs:** consolidated all account settings (privacy, Telegram reminders, appearance & language) into a single **Settings** tab alongside **Overview** (including teacher group quick-access buttons) and **Personal info**.
+
+### Changed
+- **Privacy:** online status / last activity and birthday visibility are now **hidden by default** for every student; each is an independent toggle in the profile. Online visibility uses a new `students.show_presence` column (default 0), so every existing student starts hidden; the legacy `show_online` column is no longer used.
+- **Settings UI:** privacy, appearance, Telegram reminders, and daily goal reminders use toggle switches instead of checkboxes, with a short description per setting.
+- **Profile photo controls:** replaced the wide "Upload" button with compact icon buttons (`Add profile pic` and `Delete profile pic`).
+- **Navigation & icon buttons:** converted text-only links ("Back", "Details", "Review", "Profile", "Open", "Continue", "See all", pager controls) across student and teacher views into proper icon-assisted buttons.
+- The in-app "Page not found" screen offers "Go to home" and "Back" buttons instead of plain text.
+
+### Fixed
+- Fixed CSS color overrides where active segmented buttons (`.seg .btn.on` / `.btn.ghost.on`, e.g. on the Leaderboard page) rendered blue text on a blue background, and `.btn.ghost.danger` lost its ghost tint.
+- Fixed uneven alignment of the "Friends" and "Leaderboard" buttons on the student profile page.
+- Fixed broken `javascript:history.back()` links in teacher student-detail and attempt-review pages (which were stripped by XSS `href` sanitization) by replacing them with proper `<button>` controls.
+- Fixed `python -m app.demo` failing with `weak_password` after `demo12345` was added to `COMMON_PASSWORDS` (updated demo password to `Demo-2026!`).
+- Removed the `Pillow` test-only dependency from `test_prava_import.py` so the full test suite (256 tests) runs cleanly with only `requirements.txt`.
+
+### Tests
+- Updated the presence test for the hidden-by-default behaviour and added a regression test for battle question preloading and `mark_served`.
+## [2.12.3] — 2026-12-22
+
+### Changed
+- Refreshed the landing page and app with a flatter iOS 18-inspired visual style, including updated system colors, full-width navigation bars, and simplified cards, buttons, tabs, and controls.
+- Synchronized browser and PWA theme colors with the updated dark and light palettes.
+
 ## [2.12.2] — 2026-12-22
 
 ### Fixed
@@ -234,3 +262,4 @@ Older entries were condensed when the documentation was translated to English.
 [2.4.0]: ../../compare/v2.3.1...v2.4.0
 [2.3.1]: ../../compare/v2.3.0...v2.3.1
 [2.3.0]: ../../releases/tag/v2.3.0
+[2.12.3]: ../../compare/v2.12.2...v2.12.3

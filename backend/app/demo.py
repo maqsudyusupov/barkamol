@@ -4,13 +4,13 @@ DIQQAT: bu savollar HAQIQIY imtihon bazasi EMAS. Ular umumiy xavfsizlik qoidalar
 Haqiqiy ishga tushirishdan oldin rasmiy savollar bazasini qonuniy yo'l bilan olib, import qiling.
 
 Ishga tushirish:   python -m app.demo
-Akkauntlar:        ustoz1 / ali / vali / sami   — parol: Demo12345 (birinchi kirishda almashtiriladi)
+Akkauntlar:        ustoz1 / ali / vali / sami   — parol: Demo-2026! (birinchi kirishda almashtiriladi)
 """
 from .config import Settings, get_settings
 from .db import connect, init_db
 from .services import content, finance, founder, structure
 
-DEMO_PASSWORD = "Demo12345"
+DEMO_PASSWORD = "Demo-2026!"
 CATEGORY = "Demo: umumiy qoidalar"
 PROFILE_NAME = "DEMO imtihon (rasmiy emas)"
 

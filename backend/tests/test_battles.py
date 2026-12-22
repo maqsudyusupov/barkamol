@@ -417,3 +417,22 @@ def test_purge_refuses_questions_used_in_battle(bw):
     qid = bw.db.execute("SELECT question_id FROM battle_questions WHERE battle_id=? AND order_number=1", (bid,)).fetchone()[0]
     bw.db.execute("UPDATE questions SET deleted_at=?, status='archived' WHERE id=?", (iso(), qid))
     assert code_of(trash.purge_item, bw.db, bw.f, "question", qid) == "in_use"
+
+
+def test_preload_questions_and_mark_served_flow(bw):
+    """Savollar battle boshida bir yo'la (to'g'ri javobsiz) yuklanadi va keyingi savol mark_served orqali ochiladi."""
+    bid = mk(bw, question_count=5)
+    battles.join(bw.db, bw.s2, bid)
+    battles.start(bw.db, bw.s1, bid)
+    # Countdown paytida ham hamma savollar oldindan yuklanadi, lekin to'g'ri javob berilmaydi
+    pack = battles.get_questions(bw.db, bw.s1, bid)
+    assert len(pack["questions"]) == 5 and pack["starts_in_ms"] > 0 and pack["answered"] == 0
+    assert all("correct" not in q for q in pack["questions"])
+    # go_at o'tgach 1-savolga darhol javob berish mumkin (q_no=1 allaqachon belgilangan)
+    bw.db.execute("UPDATE battles SET go_at=? WHERE id=?", (iso(-1), bid))
+    r1 = battles.answer(bw.db, bw.s1, bid, 1, ["a"])
+    assert r1["answered"] == 1
+    # 2-savolni mijoz xotiradan ochganda mark_served chaqiriladi va javob qabul qilinadi
+    assert battles.mark_served(bw.db, bw.s1, bid, 2)["ok"] is True
+    r2 = battles.answer(bw.db, bw.s1, bid, 2, ["a"])
+    assert r2["answered"] == 2

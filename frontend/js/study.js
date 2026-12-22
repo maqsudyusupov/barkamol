@@ -59,7 +59,7 @@ async function explainMistake(qid) {
 /* O-04: flashcard'lar */
 route("/signs/cards", async () => {
   const d = await api("GET", "/student/signs/deck" + qs({ limit: 20 }));
-  const root = h("div", null, h("a", { href: "#/signs", text: "← Yo'l belgilari" }), h("h1", { text: "Belgi kartochkalari" }));
+  const root = h("div", null, h("a", { class: "btn ghost sm", href: "#/signs" }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Yo'l belgilari" })), h("h1", { text: "Belgi kartochkalari" }));
   if (!d.cards.length) return (root.append(card(null, h("p", { class: "muted", text: "Hozircha kartochka yo'q." }))), root);
   let i = 0, flipped = false, known = 0;
   const box = h("div");
@@ -85,7 +85,7 @@ route("/signs/cards", async () => {
 /* O-04: mini-test — rasm bo'yicha nomini toping */
 route("/signs/quiz", async () => {
   const d = await api("GET", "/student/signs/quiz" + qs({ n: 10 }));
-  const root = h("div", null, h("a", { href: "#/signs", text: "← Yo'l belgilari" }), h("h1", { text: "Belgi mini-testi" }));
+  const root = h("div", null, h("a", { class: "btn ghost sm", href: "#/signs" }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Yo'l belgilari" })), h("h1", { text: "Belgi mini-testi" }));
   let i = 0, score = 0, locked = false;
   const box = h("div");
   const draw = () => {

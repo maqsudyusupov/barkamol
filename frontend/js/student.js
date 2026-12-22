@@ -18,7 +18,7 @@ async function startAttempt(body) {
 function resultRow(a) {
   const pass = a.passed == null ? badge("—") : a.passed ? badge("O'tdi", "ok") : badge("Yiqildi", "bad");
   return [fmtDT(a.submitted_at || a.started_at), kindLabel(a), a.status === "scored" ? `${a.score} / ${a.total}` : "jarayonda", pass,
-    a.status === "scored" ? h("a", { href: `#/result/${a.id}`, text: "Ko'rish" }) : h("a", { href: `#/run/${a.id}`, text: "Davom etish" })];
+    a.status === "scored" ? h("a", { class: "btn ghost sm", href: `#/result/${a.id}`, title: "Ko'rish" }, icon("eye"), h("span", { class: "lbl-t", text: "Ko'rish" })) : h("a", { class: "btn sm", href: `#/run/${a.id}`, title: "Davom etish" }, icon("play"), h("span", { class: "lbl-t", text: "Davom etish" }))];
 }
 
 /* ---------- bosh sahifa: o'quv bloklari (hujjat 20.1) ---------- */
@@ -188,7 +188,8 @@ route("/run/:id", async ({ id }, onLeave) => {
   root.append(h("div", { class: "exam-head" },
     h("div", { class: "exam-line" }, h("div", null, h("span", { class: "muted", text: kindLabel(data) + " · " }), numEl),
       data.remaining_seconds != null ? h("span", { class: "timer-wrap", role: "timer" }, h("span", { class: "timer-ic", "aria-hidden": "true", text: "⏱" }), timerEl) : null),
-    h("div", { class: "pbar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(data.total) }, bar)), nav, body, foot);
+    h("div", { class: "pbar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(data.total) }, bar)), body, nav, foot);
+  root.classList.add("exam");
   const pbar = root.querySelector(".pbar");
   const sr = h("div", { class: "sr-only", role: "status", "aria-live": "polite" });   // taymer: ekran o'qigichga har daqiqada
   root.append(sr);
@@ -283,8 +284,10 @@ route("/run/:id", async ({ id }, onLeave) => {
     const Lq = locQ(q);
     clear(body).append(
       langBar(q, draw),
-      h("p", { class: "qtext", text: Lq.text }), mediaView(q.media),
-      q.needs_image ? h("div", { class: "explain bad", role: "note", text: "Bu savolning rasmi hali yuklanmagan — ma'muriyat uni qo'shgach savol to'liq ko'rinadi. Hozircha javobni taxmin qilib belgilashingiz mumkin." }) : null,
+      h("p", { class: "qtext", text: Lq.text }),
+      h("div", { class: "ex-grid" + (q.media || q.needs_image ? "" : " nomedia") },
+      h("div", { class: "ex-media" }, mediaView(q.media),
+      q.needs_image ? h("div", { class: "explain bad", role: "note", text: "Bu savolning rasmi hali yuklanmagan — ma'muriyat uni qo'shgach savol to'liq ko'rinadi. Hozircha javobni taxmin qilib belgilashingiz mumkin." }) : null), h("div", { class: "ex-left" },
       h("div", { class: "opts", role: q.multi ? "group" : "radiogroup", "aria-label": "Javob variantlari" }, Lq.options.map((o, i) => {
         const isSel = sel.has(o.key), isRight = locked && q.correct.includes(o.key);
         const cls = ["opt", q.multi ? "multi" : "", isSel ? "sel" : "", isRight ? "right" : "", locked && isSel && !isRight ? "wrong" : ""].join(" ");
@@ -294,7 +297,7 @@ route("/run/:id", async ({ id }, onLeave) => {
       !locked && !q.multi ? h("p", { class: "kbd-hint muted", "aria-hidden": "true", text: "Klaviatura: 1–4 yoki A–D — javob · ← → — savollar · Enter — keyingi" }) : null,
       locked ? h("div", { class: "explain " + (q.is_correct ? "ok" : "bad"), role: "status" }, h("strong", { text: q.is_correct ? "To'g'ri! " : "Noto'g'ri. " }),
         q.is_correct ? "" : `To'g'ri javob: ${Lq.options.filter((o) => q.correct.includes(o.key)).map((o) => o.text).join(", ")}. `, Lq.explanation || "") : null,
-      locked && !q.is_correct ? optionNotes(q.options, q.option_notes, q.selected, q.correct) : null);
+      locked && !q.is_correct ? optionNotes(q.options, q.option_notes, q.selected, q.correct) : null)));
     const last = idx === data.total - 1;
     clear(foot).append(
       h("button", { class: "btn ghost" + (saved.has(q.question_id) ? " on" : ""), type: "button", "aria-pressed": saved.has(q.question_id), text: saved.has(q.question_id) ? "★ Saqlangan" : "☆ Saqlash", onclick: () => toggleSave(q) }),
@@ -376,14 +379,14 @@ route("/materials", async () => {
 });
 route("/materials/:id", async ({ id }) => {
   const m = await api("GET", `/student/materials/${id}`);
-  return h("div", null, h("a", { href: "#/materials", text: "← Materiallar" }), h("h1", { text: m.title }),
+  return h("div", null, h("a", { class: "btn ghost sm", href: "#/materials" }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Materiallar" })), h("h1", { text: m.title }),
     card(null, m.description ? h("p", { class: "muted", text: m.description }) : null, m.body_format === "blocks" ? blockView(m.blocks) : richView(m.body, m.body_format), mediaGallery(m.media)));
 });
 route("/lessons/:id", async ({ id }) => {
   const l = await api("GET", `/student/lessons/${id}`);
   const doneBtn = h("button", { class: "btn ok", type: "button", disabled: l.done, text: l.done ? "O'qilgan ✓" : "O'qib bo'ldim", onclick: async () => {
     try { await api("POST", `/student/lessons/${id}/complete`); setRich(doneBtn, "O'qilgan ✓"); doneBtn.disabled = true; toast("Dars o'qilgan deb belgilandi.", "ok"); } catch (e) { fail(e); } } });
-  return h("div", null, h("a", { href: "#/lessons", text: "← Darslar" }), h("h1", { text: l.title }), card(null, l.description ? h("p", { class: "muted", text: l.description }) : null, l.body_format === "blocks" ? blockView(l.blocks) : richView(l.body, l.body_format), mediaGallery(l.media)), h("div", { class: "row" }, doneBtn,
+  return h("div", null, h("a", { class: "btn ghost sm", href: "#/lessons" }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Darslar" })), h("h1", { text: l.title }), card(null, l.description ? h("p", { class: "muted", text: l.description }) : null, l.body_format === "blocks" ? blockView(l.blocks) : richView(l.body, l.body_format), mediaGallery(l.media)), h("div", { class: "row" }, doneBtn,
     l.has_mini_test ? h("button", { class: "btn", type: "button", text: "Mini-testni boshlash", onclick: () => startAttempt({ kind: "practice", lesson_id: +id }) }) : null));
 });
 
@@ -508,7 +511,7 @@ route("/analytics", async () => {
     ts.top_mistakes.length ? card("Eng ko'p xato qilingan savollar", table(["Savol", "Mavzu", "Xatolar"], ts.top_mistakes.map((m) => [trunc(m.text, 120), m.topic, m.wrong_count]))) : null,
     card("Maqsadlarim", h("div", null, h("div", { class: "muted", text: `Ketma-ket kunlar: ${g.streak.current} 🔥 · eng yaxshisi: ${g.streak.best}` }),
       h("div", { class: "grid two" }, field("Kunlik maqsad (savol)", daily), field("Haftalik maqsad (savol)", weekly), field("Imtihon sanasi (ixtiyoriy)", examDate)),
-      h("label", { class: "inline" }, rem, h("span", { text: "Eslatma (kunlik maqsad bajarilmaganda ko'rsatiladi)" })),
+      switchRow("Kunlik eslatma", "Kunlik maqsad bajarilmaganda eslatma ko'rsatiladi", rem),
       h("div", { style: "margin-top:10px" }, h("button", { class: "btn", type: "button", text: "Saqlash", onclick: async () => {
         try { await api("PUT", "/student/goals", { daily_target: +daily.value, weekly_target: +weekly.value, reminder_enabled: rem.checked, exam_date: examDate.value || null }); toast("Saqlandi.", "ok"); } catch (e) { fail(e); } } })))));
 });

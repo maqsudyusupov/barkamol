@@ -19,7 +19,7 @@ def _norm(s: str) -> str:
 
 def _student(conn, uid: int):
     """Faol o'quvchi (bloklangan/arxivlangan ko'rinmaydi)."""
-    r = conn.execute("SELECT s.user_id,s.first_name,s.last_name,s.birth_date,s.show_birth_date,s.show_online,s.course_start_date,u.avatar_media_id AS av,u.created_at "
+    r = conn.execute("SELECT s.user_id,s.first_name,s.last_name,s.birth_date,s.show_birth_date,s.show_presence,s.course_start_date,u.avatar_media_id AS av,u.created_at "
                      "FROM students s JOIN users u ON u.id=s.user_id WHERE s.user_id=? AND u.status='active'", (uid,)).fetchone()
     need(r, 404, "not_found", "O'quvchi topilmadi.")
     return r
@@ -120,7 +120,7 @@ def get_profile(conn, viewer: int, uid: int) -> dict:
     d.update({"is_me": me, "relation": relation(conn, viewer, uid), "member_since": (r["created_at"] or "")[:10],
               "course_start_date": r["course_start_date"] if me else None,
               "show_birth_date": bool(r["show_birth_date"]) if me else None,
-              "show_online": bool(r["show_online"]) if me else None,
+              "show_online": bool(r["show_presence"]) if me else None,
               "birth_date": r["birth_date"] if (me or r["show_birth_date"]) else None})
     if me:
         d["username"] = conn.execute("SELECT username FROM users WHERE id=?", (uid,)).fetchone()[0]   # faqat o'ziga
@@ -136,9 +136,9 @@ def set_privacy(conn, uid: int, show_birth_date: bool | None = None, show_online
         if show_birth_date is not None:
             conn.execute("UPDATE students SET show_birth_date=?,updated_at=? WHERE user_id=?", (int(bool(show_birth_date)), utcnow(), uid))
         if show_online is not None:
-            conn.execute("UPDATE students SET show_online=?,updated_at=? WHERE user_id=?", (int(bool(show_online)), utcnow(), uid))
-    r = conn.execute("SELECT show_birth_date, show_online FROM students WHERE user_id=?", (uid,)).fetchone()
-    return {"show_birth_date": bool(r["show_birth_date"]), "show_online": bool(r["show_online"])}
+            conn.execute("UPDATE students SET show_presence=?,updated_at=? WHERE user_id=?", (int(bool(show_online)), utcnow(), uid))
+    r = conn.execute("SELECT show_birth_date, show_presence FROM students WHERE user_id=?", (uid,)).fetchone()
+    return {"show_birth_date": bool(r["show_birth_date"]), "show_online": bool(r["show_presence"])}
 
 
 # ----------------------------------------------------------------- do'stlik

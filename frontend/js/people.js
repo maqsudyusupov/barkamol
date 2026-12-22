@@ -97,7 +97,7 @@ route("/p/:id", async ({ id }) => {
   const draw = async () => {
     const p = await api("GET", `/social/profile/${id}`);
     clear(root).append(
-      h("div", { class: "row between" }, h("h1", { text: "O'quvchi profili" }), h("a", { class: "btn ghost sm", href: "#/people", text: "← Do'stlar" })),
+      h("div", { class: "row between" }, h("h1", { text: "O'quvchi profili" }), h("a", { class: "btn ghost sm", href: "#/people" }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Do'stlar" }))),
       profileHero(p, friendAction(p, draw)), card("📈 Statistika", statTiles(p.stats)), recentMedals(p.recent_medals), medalsSection(p.medals, false));
   };
   try { await draw(); }
@@ -107,11 +107,11 @@ route("/p/:id", async ({ id }) => {
 
 /* O'zining profilidagi qo'shimcha bo'limlar (app.js /profile ichida chaqiriladi) */
 async function profileExtras() {
-  const root = h("div", { class: "pf" });
+  const root = h("div", { class: "pf" }), prRoot = h("div", { class: "pf" });
   const draw = async () => {
     let p;
     try { p = await api("GET", `/social/profile/${state.user.id}`); }
-    catch (e) { clear(root).append(card(null, h("p", { class: "error", text: e.message || "Yuklanmadi." }), h("button", { class: "btn ghost sm", type: "button", text: "Qayta urinish", onclick: draw }))); return; }
+    catch (e) { clear(root).append(card(null, h("p", { class: "error", text: e.message || "Yuklanmadi." }), h("button", { class: "btn ghost sm", type: "button", text: "Qayta urinish", onclick: draw }))); clear(prRoot); return; }
     const chk = h("input", { type: "checkbox", checked: p.show_birth_date });
     chk.addEventListener("change", async () => {
       try { await api("PUT", "/social/privacy", { show_birth_date: chk.checked }); toast(chk.checked ? "Tug'ilgan kuningiz boshqalarga ko'rinadi." : "Tug'ilgan kuningiz berkitildi.", "ok"); }
@@ -123,14 +123,17 @@ async function profileExtras() {
       catch (e) { onl.checked = !onl.checked; fail(e); }
     });
     clear(root).append(
-      card("📈 Mening statistikam", statTiles(p.stats), h("div", { class: "row" }, h("a", { class: "btn ghost sm", href: "#/people", text: "🤝 Do'stlar va qidiruv" }), h("a", { class: "btn ghost sm", href: "#/leaderboard", text: "🏆 Reyting" }))),
-      recentMedals(p.recent_medals), medalsSection(p.medals, true),
-      card("🔒 Maxfiylik", h("label", { class: "bt-check" }, chk, h("span", { text: "Tug'ilgan kunimni boshqa o'quvchilarga ko'rsatish" })),
-        h("label", { class: "bt-check" }, onl, h("span", { text: "Onlayn holatim va oxirgi faolligimni boshqa o'quvchilarga ko'rsatish" })),
+      card("📈 Mening statistikam", statTiles(p.stats), h("div", { class: "pf-links" },
+        h("a", { class: "btn ghost sm", href: "#/people" }, icon("handshake"), h("span", { class: "lbl-t", text: "Do'stlar va qidiruv" })),
+        h("a", { class: "btn ghost sm", href: "#/leaderboard" }, icon("trophy"), h("span", { class: "lbl-t", text: "Reyting" })))),
+      recentMedals(p.recent_medals), medalsSection(p.medals, true));
+    clear(prRoot).append(
+      card("🔒 Maxfiylik", switchRow("Tug'ilgan kunim", "Boshqa o'quvchilar tug'ilgan kuningizni ko'rishi mumkin. Odatda yashirin.", chk),
+        switchRow("Onlayn holat va oxirgi faollik", "Boshqa o'quvchilar onlayn ekaningizni va oxirgi faolligingizni ko'rishi mumkin. Odatda yashirin.", onl),
         h("p", { class: "muted small", text: "Login (username) va telefon raqamingiz hech qachon boshqalarga ko'rinmaydi. Ismingiz, familiyangiz, guruhingiz, statistikangiz va medallaringizni boshqa o'quvchilar ko'ra oladi." })));
   };
   await draw();
-  return [root, await battleHistorySection()];
+  return { overview: [root, await battleHistorySection()], privacy: prRoot };
 }
 
 /* ---------------- qidiruv va do'stlar ---------------- */

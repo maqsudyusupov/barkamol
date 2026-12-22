@@ -54,7 +54,7 @@ function showOnly(id) {
 
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
-  const mt = document.querySelectorAll('meta[name="theme-color"]'); mt.forEach((m) => { m.removeAttribute("media"); m.content = t === "dark" ? "#060709" : "#e9f6fa"; });
+  const mt = document.querySelectorAll('meta[name="theme-color"]'); mt.forEach((m) => { m.removeAttribute("media"); m.content = t === "dark" ? "#000000" : "#f2f2f7"; });
   try { localStorage.setItem("bam-theme", t); } catch (_) {}
 }
 function initTheme() {
@@ -265,7 +265,7 @@ async function telegramCard() {
   if (t.linked) {
     const rem = h("input", { type: "checkbox", checked: !!t.reminders });
     rem.addEventListener("change", async () => { try { await api("PUT", "/profile/telegram", { reminders: rem.checked }); toast("Saqlandi.", "ok"); } catch (e) { fail(e); } });
-    kids.push(h("p", { text: "✅ Telegram ulangan." }), h("label", { class: "inline" }, rem, h("span", { text: "Eslatmalarni yuborish (dars, to'lov, maqsad)" })),
+    kids.push(h("p", { text: "✅ Telegram ulangan." }), switchRow("Eslatmalar", "Dars, to'lov va kunlik maqsad haqida Telegramga xabar yuborish", rem),
       h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn ghost danger", type: "button", text: "Uzish", onclick: async () => { try { await api("DELETE", "/profile/telegram"); await redraw(); } catch (e) { fail(e); } } })));
   } else {
     kids.push(h("p", { class: "muted", text: "Telegram botni ulang — dars vaqti, to'lov muddati va kunlik maqsad haqida eslatmalar shu yerga keladi." }),
@@ -291,13 +291,25 @@ function appearanceCard() {
   big.addEventListener("change", () => { set("bam_big", big.checked ? "1" : "0"); document.documentElement.classList.toggle("big-text", big.checked); });
   const lang = typeof getLang === "function" ? select([{ value: "lotin", label: "O'zbekcha (lotin)" }, { value: "krill", label: "Ўзбекча (кирилл)" }, { value: "rus", label: "Русский" }], getLang()) : null;
   if (lang) lang.addEventListener("change", () => { setLang(lang.value); toast("Til saqlandi. Tarjimasi bor savollar shu tilda ko'rinadi.", "ok"); });
-  return card("Ko'rinish", h("div", null,
+  return card("Ko'rinish va til", h("div", null,
     lang ? field("Savollar tili", lang, "Tarjimasi mavjud savollar tanlangan tilda chiqadi; tarjimasi yo'qlari o'zbek (lotin) tilida qoladi. Test paytida ham almashtirish mumkin.") : null,
-    h("label", { class: "inline" }, lite, h("span", { text: "Yengil rejim (tezroq ishlaydi, kamroq effekt — sekin telefon yoki internet uchun)" })),
-    h("label", { class: "inline" }, big, h("span", { text: "Katta shrift (savol va matnlar kattaroq)" }))));
+    switchRow("Yengil rejim", "Tezroq ishlaydi, kamroq effekt — sekin telefon yoki internet uchun", lite),
+    switchRow("Katta shrift", "Savol va matnlar kattaroq ko'rinadi", big)));
+}
+
+/* Ustoz profilida: biriktirilgan guruhlar — har biri uchun «Ochish» tugmasi */
+async function teacherGroupsCard() {
+  let r;
+  try { r = await api("GET", "/teacher/groups"); } catch (_) { return null; }
+  return card("Mening guruhlarim", r.items.length
+    ? h("div", { class: "pf-groups" }, r.items.map((g) => h("div", { class: "pf-group" },
+      h("div", { class: "pf-group-t" }, h("strong", { text: g.name }), h("small", { class: "muted", text: `${g.branch_name}${g.course_name ? " · " + g.course_name : ""} · ${g.members} o'quvchi` })),
+      h("a", { class: "btn sm", href: `#/teacher/groups/${g.id}` }, icon("eye"), h("span", { class: "lbl-t", text: "Ochish" })))))
+    : h("p", { class: "muted", text: "Sizga hali guruh biriktirilmagan. Ma'muriyatga murojaat qiling." }));
 }
 
 route("/profile", async () => {
+  let tabNo = 0;
   const draw = async () => {
     const p = await api("GET", "/profile");
     const full = [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username;
@@ -318,20 +330,29 @@ route("/profile", async () => {
     if (p.role === "teacher") rows.push(["Guruhlar", p.groups.length ? p.groups.join(", ") : null]);
     rows.push(["Akkaunt yaratilgan", fmtD(p.created_at)]);
     const canEdit = ["founder", "developer"].includes(state.user.role);
-    clear(view).append(h("div", { class: "profile" },
-      h("h1", { text: "Profil" }),
-      card(null, h("div", { class: "profile-head" }, avatarEl(p.avatar, full, "xl"),
-        h("div", { class: "profile-who" }, h("h2", { text: full }), h("p", { class: "muted", text: `@${p.username} · ${ROLE[p.role] || p.role}` }),
-          h("div", { class: "row" }, file,
-            h("button", { class: "btn", type: "button", text: p.avatar ? "Rasmni yangilash" : "Rasm yuklash", onclick: () => file.click() }),
-            p.avatar ? h("button", { class: "btn ghost danger", type: "button", text: "Rasmni o'chirish", onclick: () => confirmBox("Profil rasmini o'chirish", "Rasm o'chiriladi, o'rniga bosh harflaringiz ko'rinadi.", "O'chirish",
-              async () => { await api("DELETE", "/profile/avatar"); toast("Profil rasmi o'chirildi.", "ok"); await draw(); }, "danger") }) : null),
-          h("p", { class: "muted small", text: "JPG, PNG yoki WebP, 2 MB gacha. Rasm reytingda ismingiz yonida ko'rinadi." })))),
-      p.role === "student" ? await profileExtras() : null,
-      await telegramCard(),
-      appearanceCard(),
-      card("Shaxsiy ma'lumotlar", h("dl", { class: "profile-dl" }, rows.map(([k, v]) => h("div", null, h("dt", { text: k }), h("dd", { text: v || "—" })))),
-        h("p", { class: "muted small", text: canEdit ? "Ma'lumotlarni «Foydalanuvchilar» bo'limida o'zgartirasiz." : "Bu ma'lumotlar o'zgartirilmaydi. Tuzatish kerak bo'lsa Boshqaruvchi yoki Dasturchiga murojaat qiling." }))));
+    const extras = p.role === "student" ? await profileExtras() : null;
+    const teacherGroups = p.role === "teacher" ? await teacherGroupsCard() : null;
+    const tg = await telegramCard();
+
+    const hero = card(null, h("div", { class: "profile-head" }, avatarEl(p.avatar, full, "xl"),
+      h("div", { class: "profile-who" }, h("h2", { text: full }), h("p", { class: "muted", text: `@${p.username} · ${ROLE[p.role] || p.role}` }),
+        h("div", { class: "pf-photo-actions" }, file,
+          h("button", { class: "btn sm pf-pic-btn icon-only no-ic", type: "button", title: "Add profile pic", "aria-label": "Add profile pic", onclick: () => file.click() }, icon("image-square")),
+          p.avatar ? h("button", { class: "btn ghost danger sm pf-pic-btn icon-only no-ic", type: "button", title: "Delete profile pic", "aria-label": "Delete profile pic",
+            onclick: () => confirmBox("Profil rasmini o'chirish", "Rasm o'chiriladi, o'rniga bosh harflaringiz ko'rinadi.", "O'chirish",
+              async () => { await api("DELETE", "/profile/avatar"); toast("Profil rasmi o'chirildi.", "ok"); await draw(); }, "danger") },
+            icon("trash")) : null),
+        h("p", { class: "muted small", text: "JPG, PNG yoki WebP, 2 MB gacha. Rasm reytingda ismingiz yonida ko'rinadi." }))));
+
+    const items = [
+      { label: "Umumiy", icon: "squares-four", render: async () => h("div", { class: "pf" }, extras ? extras.overview : null, teacherGroups,
+        extras || teacherGroups ? null : card(null, h("p", { class: "muted", text: "Bu yerda umumiy ma'lumotlaringiz ko'rinadi." }))) },
+      { label: "Sozlamalar", icon: "gear", render: async () => h("div", { class: "pf" }, extras ? extras.privacy : null, tg, appearanceCard()) },
+      { label: "Ma'lumotlar", icon: "identification-card", render: async () => card("Shaxsiy ma'lumotlar", h("dl", { class: "profile-dl" }, rows.map(([k, v]) => h("div", null, h("dt", { text: k }), h("dd", { text: v || "—" })))),
+        h("p", { class: "muted small", text: canEdit ? "Ma'lumotlarni «Foydalanuvchilar» bo'limida o'zgartirasiz." : "Bu ma'lumotlar o'zgartirilmaydi. Tuzatish kerak bo'lsa Boshqaruvchi yoki Dasturchiga murojaat qiling." })) },
+    ];
+    const tabsEl = tabs(items.map((it, i) => ({ ...it, render: async () => { tabNo = i; return it.render(); } })), tabNo);
+    clear(view).append(h("div", { class: "profile" }, h("h1", { text: "Profil" }), hero, tabsEl));
   };
   const view = h("div");
   await draw();

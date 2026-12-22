@@ -1,19 +1,25 @@
 """Prava kontent paketini yuklash skripti va ko'p tilli savollar."""
-import io
 import json
+import struct
 import zipfile
+import zlib
 
 import pytest
-from PIL import Image
 
 from app import prava_import
 from app.config import Settings
 from app.services import content, exam, i18n as i18n_svc, learning
 from conftest import code_of
 
+_RGB = {"gray": (128, 128, 128), "red": (255, 0, 0), "blue": (0, 0, 255), "green": (0, 200, 0), "yellow": (255, 220, 0)}
+
 
 def _png(color):
-    b = io.BytesIO(); Image.new("RGB", (8, 8), color).save(b, "PNG"); return b.getvalue()
+    r, g, b = _RGB.get(color, (64, 64, 64))
+    raw = b"".join(b"\x00" + bytes((r, g, b)) * 8 for _ in range(8))
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 8, 8, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
 
 
 def _q(i, ticket, num, topic="t1", image=None, cand=None, n=3):

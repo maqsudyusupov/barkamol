@@ -42,21 +42,21 @@ route("/", async () => {
 });
 
 route("/teacher/groups/:id", async ({ id }) => {
-  return h("div", null, h("a", { href: "#/", text: "← Guruhlar" }), h("h1", { text: "Guruh" }), tabs([
+  return h("div", null, h("a", { class: "btn ghost sm", href: "#/" }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Guruhlar" })), h("h1", { text: "Guruh" }), tabs([
     { label: "O'quvchilar", render: async () => {
       const students = await api("GET", `/teacher/groups/${id}/students`);   // har safar yangidan: davomat o'zgargan bo'lishi mumkin
       return card(null, table(["O'quvchi", "Faollik", "Telefon", "Kurs boshlangan", "So'nggi natija", "Test vaqti", "Davomat", ""],
       students.items.map((s) => [`${s.last_name} ${s.first_name}`, presence(s), s.phone || "—", fmtD(s.course_start_date), pct(s.last_result), fmtDur(s.time_spent && s.time_spent.total_sec), s.attendance_percent == null ? "—" : s.attendance_percent + "%",
-        h("a", { href: `#/teacher/students/${s.id}`, text: "Batafsil" })]), "Guruhda o'quvchi yo'q")); } },
+        h("a", { class: "btn ghost sm", href: `#/teacher/students/${s.id}`, title: "Batafsil" }, icon("eye"), h("span", { class: "lbl-t", text: "Batafsil" }))]), "Guruhda o'quvchi yo'q")); } },
     { label: "Natijalar", render: async () => {
       const r = await api("GET", `/teacher/groups/${id}/results`);
       return card(null, table(["Sana", "O'quvchi", "Test", "Natija", "Holat", ""], r.items.map((a) => [fmtDT(a.submitted_at), `${a.last_name} ${a.first_name}`, a.test_title || KIND[a.kind] || a.kind,
-        `${a.score} / ${a.total}`, a.passed == null ? badge("—") : a.passed ? badge("O'tdi", "ok") : badge("Yiqildi", "bad"), h("a", { href: `#/teacher/review/${a.id}`, text: "Tahlil" })]), "Natijalar hali yo'q"));
+        `${a.score} / ${a.total}`, a.passed == null ? badge("—") : a.passed ? badge("O'tdi", "ok") : badge("Yiqildi", "bad"), h("a", { class: "btn ghost sm", href: `#/teacher/review/${a.id}`, title: "Tahlil" }, icon("chart-bar"), h("span", { class: "lbl-t", text: "Tahlil" }))]), "Natijalar hali yo'q"));
     } },
     { label: "Xatolar", render: async () => {
       const r = await api("GET", `/teacher/groups/${id}/mistakes`);
       return h("div", null, card("O'quvchilar bo'yicha qolgan xatolar", table(["O'quvchi", "Qolgan xatolar", "Tozalangan", ""], r.students.map((s) => [`${s.last_name} ${s.first_name}`, s.active, s.mastered,
-        h("a", { href: `#/teacher/students/${s.id}`, text: "Batafsil" })]), "Guruhda o'quvchi yo'q")),
+        h("a", { class: "btn ghost sm", href: `#/teacher/students/${s.id}`, title: "Batafsil" }, icon("eye"), h("span", { class: "lbl-t", text: "Batafsil" }))]), "Guruhda o'quvchi yo'q")),
         card("Guruhda eng ko'p xato qilingan savollar", h("p", { class: "muted small", text: "Savol ustiga bosing — to'g'ri javob, izoh va kim xato qilgani ko'rinadi." }),
           r.top_questions.length ? h("button", { class: "btn", type: "button", text: "▶ Shu savollarni birga yechish", onclick: () => startPractice({ source: "group_mistakes", group_id: +id, count: 20 }) }) : null,
           table(["Savol", "Mavzu", "O'quvchilar", "Xatolar"], r.top_questions.map((q) => [h("a", { href: `#/teacher/groups/${id}/q/${q.question_id}`, text: trunc(q.text, 110) }), q.topic, q.students, q.wrongs]), "Xatolar yo'q")));
@@ -71,7 +71,7 @@ const ATT_LABEL = { present: "Keldi", absent: "Kelmadi", late: "Kechikdi", excus
 route("/teacher/students/:id", async ({ id }) => {
   const r = await api("GET", `/teacher/students/${id}`);
   const s = r.student, st = r.stats;
-  return h("div", null, h("a", { href: "javascript:history.back()", text: "← Orqaga" }), h("h1", { text: `${s.last_name} ${s.first_name}` }),
+  return h("div", null, h("button", { class: "btn ghost sm", type: "button", onclick: () => history.back() }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Orqaga" })), h("h1", { text: `${s.last_name} ${s.first_name}` }),
     h("div", { class: "muted" }, `${s.phone || "telefon yo'q"} · kurs boshlangan: ${fmtD(s.course_start_date)} · `, presence(s)),
     h("div", { class: "grid", style: "margin-top:12px" }, stat("Urinishlar", st.attempts, `O'rtacha: ${st.average_percent}%`), stat("Imtihonlar", `${st.exams_passed} / ${st.exams}`, "o'tilgan / jami"),
       stat("Qolgan xatolar", r.mistakes_active, `tozalangan: ${r.mistakes_mastered}`), stat("Ball (hafta)", r.points.week, `jami: ${r.points.all} XP`),
@@ -87,12 +87,12 @@ route("/teacher/students/:id", async ({ id }) => {
 function teacherAttemptRow(a) {
   const pass = a.passed == null ? badge("—") : a.passed ? badge("O'tdi", "ok") : badge("Yiqildi", "bad");
   return [fmtDT(a.submitted_at || a.started_at), KIND[a.kind] || a.kind, a.status === "scored" ? `${a.score} / ${a.total}` : "jarayonda", pass,
-    a.status === "scored" ? h("a", { href: `#/teacher/review/${a.id}`, text: "Tahlil" }) : ""];
+    a.status === "scored" ? h("a", { class: "btn ghost sm", href: `#/teacher/review/${a.id}`, title: "Tahlil" }, icon("chart-bar"), h("span", { class: "lbl-t", text: "Tahlil" })) : ""];
 }
 
 route("/teacher/review/:id", async ({ id }) => {
   const r = await api("GET", `/teacher/attempts/${id}`);
-  return h("div", null, h("a", { href: "javascript:history.back()", text: "← Orqaga" }), h("h1", { text: "Urinish tahlili" }),
+  return h("div", null, h("button", { class: "btn ghost sm", type: "button", onclick: () => history.back() }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Orqaga" })), h("h1", { text: "Urinish tahlili" }),
     card(null, h("div", { class: "row between" }, h("div", null, h("div", { class: "score", text: `${r.score} / ${r.total}` }), h("div", { class: "muted", text: `${r.percent}% · ${fmtDT(r.submitted_at)}` })),
       r.passed == null ? null : h("div", { class: "verdict " + (r.passed ? "ok" : "bad"), text: r.passed ? "O'tdi" : "Yiqildi" }))),
     card("Javoblar", reviewList(r.review)));
@@ -117,14 +117,14 @@ route("/teacher/message", async () => {
 /* ---------- guruh xatosi: savolni to'liq ko'rish ---------- */
 route("/teacher/groups/:gid/q/:qid", async ({ gid, qid }) => {
   const q = await api("GET", `/teacher/groups/${gid}/questions/${qid}`);
-  return h("div", null, h("a", { href: `#/teacher/groups/${gid}`, text: "← Guruhga qaytish" }), h("h1", { text: "Savol tahlili" }),
+  return h("div", null, h("a", { class: "btn ghost sm", href: `#/teacher/groups/${gid}` }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Guruhga qaytish" })), h("h1", { text: "Savol tahlili" }),
     card(q.topic, h("p", { class: "qtext", text: q.text }), mediaView(q.media),
       h("div", { class: "review" }, q.options.map((o, i) => h("div", { class: "rev-opt " + (q.correct.includes(o.key) ? "is-correct" : "") },
         `${q.correct.includes(o.key) ? "✓" : "•"} ${String.fromCharCode(65 + i)}. ${o.text}`))),
       q.explanation ? h("div", { class: "explain", text: q.explanation }) : null,
       h("div", { class: "row", style: "margin-top:10px" }, h("button", { class: "btn", type: "button", text: "▶ Shu savolni yechib ko'rish", onclick: () => startPractice({ source: "question", group_id: +gid, question_id: +qid, count: 1 }) }))),
     card("Kim xato qilgan", table(["O'quvchi", "Xato soni", "Holat", ""], q.students.map((s) => [`${s.last_name} ${s.first_name}`, s.wrong_count,
-      s.status === "active" ? badge("Hali xato", "bad") : badge("Tozalagan", "ok"), h("a", { href: `#/teacher/students/${s.id}`, text: "Profil" })]), "Hech kim")));
+      s.status === "active" ? badge("Hali xato", "bad") : badge("Tozalagan", "ok"), h("a", { class: "btn ghost sm", href: `#/teacher/students/${s.id}`, title: "Profil" }, icon("user-circle"), h("span", { class: "lbl-t", text: "Profil" }))]), "Hech kim")));
 });
 
 /* ---------- ustoz: o'quvchilar bilan birga test yechish (saqlanmaydi) ---------- */

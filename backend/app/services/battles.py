@@ -408,6 +408,52 @@ def get_question(conn, student_id: int, battle_id: int) -> dict:
         return d
 
 
+def _active_player(conn, b, p, battle_id: int, student_id: int, now_dt):
+    need(p and p["status"] in ("playing", "finished", "dropped"), 404, "not_found", "Battle topilmadi.")
+    need(b["status"] == "active" and p["status"] == "playing", 409, "not_playing", "Siz bu Battle'ni yakunlagansiz yoki u yopilgan.")
+    _touch(conn, battle_id, student_id, now_dt)
+
+
+def get_questions(conn, student_id: int, battle_id: int) -> dict:
+    """Barcha savollarni (to'g'ri javobsiz) bir yo'la beradi: mijoz ularni xotiraga oldindan yuklaydi, shuning uchun
+    sekin internet savollar orasida kechikish yaratmaydi va hamma bir vaqtda (go_at) boshlaydi. Birinchi savol vaqti go_at dan hisoblanadi."""
+    tick(conn, battle_id)
+    now_dt = _now()
+    with tx(conn):
+        b = _battle(conn, battle_id)
+        p = _part(conn, battle_id, student_id)
+        _active_player(conn, b, p, battle_id, student_id, now_dt)
+        rows = conn.execute("SELECT * FROM battle_questions WHERE battle_id=? ORDER BY order_number", (battle_id,)).fetchall()
+        total = b["question_count"]
+        answered = conn.execute("SELECT COUNT(*) FROM battle_answers WHERE battle_id=? AND student_id=?", (battle_id, student_id)).fetchone()[0]
+        nxt = answered + 1
+        elapsed = 0
+        if nxt <= total:
+            if p["q_no"] != nxt:
+                served = b["go_at"] if (nxt == 1 and b["go_at"]) else _iso(now_dt)
+                conn.execute("UPDATE battle_participants SET q_no=?,q_served_at=? WHERE battle_id=? AND student_id=?", (nxt, served, battle_id, student_id))
+            else:
+                served = p["q_served_at"]
+            elapsed = max(0, int((now_dt - from_iso(served)).total_seconds() * 1000))
+        starts_in_ms = max(0, int((from_iso(b["go_at"]) - now_dt).total_seconds() * 1000)) if b["go_at"] and _iso(now_dt) < b["go_at"] else 0
+        starts_in = (starts_in_ms + 999) // 1000 if starts_in_ms else 0
+        return {"questions": [_public_question(r, r["order_number"], total) for r in rows], "answered": answered, "total": total,
+                "starts_in": starts_in, "starts_in_ms": starts_in_ms, "elapsed_ms": elapsed, "remaining_seconds": _remaining(b, now_dt), "window_ms": SECONDS_PER_QUESTION * 1000}
+
+
+def mark_served(conn, student_id: int, battle_id: int, order_number: int) -> dict:
+    """Mijoz keyingi (xotiradagi) savolni ko'rsatganini bildiradi: javob vaqti hisobi shundan boshlanadi. Takroriy chaqiruv zarar qilmaydi."""
+    now_dt = _now()
+    with tx(conn):
+        b = _battle(conn, battle_id)
+        p = _part(conn, battle_id, student_id)
+        _active_player(conn, b, p, battle_id, student_id, now_dt)
+        answered = conn.execute("SELECT COUNT(*) FROM battle_answers WHERE battle_id=? AND student_id=?", (battle_id, student_id)).fetchone()[0]
+        if order_number == answered + 1 and order_number <= b["question_count"] and p["q_no"] != order_number:
+            served = b["go_at"] if (order_number == 1 and b["go_at"]) else _iso(now_dt)
+            conn.execute("UPDATE battle_participants SET q_no=?,q_served_at=? WHERE battle_id=? AND student_id=?", (order_number, served, battle_id, student_id))
+    return {"ok": True}
+
 def _points(mode: str, ok: bool, ms: int) -> int:
     if not ok:
         return 0

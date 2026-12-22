@@ -70,6 +70,20 @@ def question(battle_id: int, user=Depends(student_only), conn=Depends(get_conn))
     return svc.get_question(conn, user["id"], battle_id)
 
 
+class ServedIn(BaseModel):
+    order_number: int = Field(ge=1, le=100)
+
+
+@router.get("/{battle_id}/questions")
+def questions(battle_id: int, user=Depends(student_only), conn=Depends(get_conn)):
+    return svc.get_questions(conn, user["id"], battle_id)
+
+
+@router.post("/{battle_id}/served")
+def served(battle_id: int, body: ServedIn, user=Depends(student_only), conn=Depends(get_conn)):
+    return svc.mark_served(conn, user["id"], battle_id, body.order_number)
+
+
 @router.post("/{battle_id}/answer")
 def answer(battle_id: int, body: AnswerIn, user=Depends(student_only), conn=Depends(get_conn)):
     return svc.answer(conn, user["id"], battle_id, body.order_number, body.selected)

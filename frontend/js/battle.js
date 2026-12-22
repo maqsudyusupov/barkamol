@@ -185,7 +185,7 @@ route("/battle/:id", async ({ id }, onLeave) => {
   const vis = () => { if (!document.hidden) refresh(); };
   document.addEventListener("visibilitychange", vis);
   onLeave(() => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", vis); });
-  root.append(h("div", { class: "row" }, h("a", { class: "btn ghost sm", href: "#/battles", text: "← Battle'lar" })), note, body);
+  root.append(h("div", { class: "row" }, h("a", { class: "btn ghost sm", href: "#/battles" }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Battle'lar" }))), note, body);
   draw();
   return root;
 });
@@ -244,17 +244,43 @@ route("/battle/:id/play", async ({ id }, onLeave) => {
       if (phase === "waiting") draw();
     } catch (e) { if (e.status === 0) { offline.textContent = "Aloqa uzildi. Javoblaringiz saqlanadi, aloqa tiklangach davom etasiz."; offline.hidden = false; } else if (e.status === 404) go("/battles"); }
   }
-  async function loadQuestion() {
+  /* Savollar battle boshlanganda BIR MARTA (to'g'ri javobsiz) xotiraga yuklanadi, rasmlar ham oldindan keshlanadi. Keyingi savollar tarmoqsiz,
+     darhol ochiladi: sekin internet savollar orasida kechikish yaratmaydi. Javob vaqti serverda hisoblanadi ("served" xabari bilan boshlanadi). */
+  let cache = null, servePromise = Promise.resolve(), unservedOrder = null;
+  const prefetch = (list) => list.forEach((x) => { const m = x.media; if (m && m.url && m.kind !== "video" && m.kind !== "pdf") { const i = new Image(); i.src = m.url; } });
+  const markServed = (order) => {
+    unservedOrder = order;
+    servePromise = api("POST", `/battles/${id}/served`, { order_number: order })
+      .then(() => { if (unservedOrder === order) unservedOrder = null; })
+      .catch(() => { /* oflayn bo'lsa javob yuborishdan oldin qayta uriniladi */ });
+  };
+  function showCached(elapsed) {
+    const nq = cache && cache[answered];
+    if (!nq) { cache = null; return loadQuestion(); }
+    q = nq; fb = null; selected = null; qShown = performance.now(); qElapsed0 = elapsed || 0; phase = "question"; draw();
+    const pend = loadPending();      // aloqa uzilganda yuborilmay qolgan javob bo'lsa, shu savolga tegishli bo'lsa yuboramiz
+    if (pend && pend.order === q.order_number) { selected = pend.selected[0]; flush(pend); }
+  }
+  async function loadQuestion(fromNext) {
+    if (cache && fromNext === true && cache[answered]) { markServed(answered + 1); showCached(0); return; }   // tarmoqsiz: xotiradan
     phase = "loading"; draw();
     try {
-      const r = await api("GET", `/battles/${id}/question`);
+      const r = await api("GET", `/battles/${id}/questions`);
       if (!alive) return;
       offline.hidden = true;
       setLeft(r.remaining_seconds);
-      if (r.starts_in) { phase = "countdown"; q = { starts_in: r.starts_in }; draw(); clearTimeout(goTimer); goTimer = setTimeout(loadQuestion, 1000); return; }
-      q = r; fb = null; selected = null; answered = r.answered; qShown = performance.now(); qElapsed0 = r.elapsed_ms; phase = "question"; draw();
-      const pend = loadPending();      // aloqa uzilganda yuborilmay qolgan javob bo'lsa, shu savolga tegishli bo'lsa yuboramiz
-      if (pend && pend.order === r.order_number) { selected = pend.selected[0]; flush(pend); }
+      cache = r.questions; prefetch(cache); answered = r.answered;
+      if (r.starts_in_ms > 0 || r.starts_in > 0) {
+        const goAt = performance.now() + (r.starts_in_ms != null ? r.starts_in_ms : r.starts_in * 1000);
+        phase = "countdown"; q = { starts_in: Math.max(1, Math.ceil((goAt - performance.now()) / 1000)) };
+        const tickGo = () => {
+          if (!alive) return;
+          const rem = Math.ceil((goAt - performance.now()) / 1000);
+          if (rem > 0) { q.starts_in = rem; draw(); goTimer = setTimeout(tickGo, 150); } else showCached(Math.max(0, performance.now() - goAt));
+        };
+        clearTimeout(goTimer); draw(); goTimer = setTimeout(tickGo, 150); return;
+      }
+      showCached(r.elapsed_ms);
     } catch (e) {
       if (e.status === 0) { offline.textContent = "Aloqa uzildi. Qayta ulanmoqda…"; offline.hidden = false; clearTimeout(goTimer); goTimer = setTimeout(loadQuestion, 3000); return; }
       if (e.code === "not_playing" || e.status === 404) { await sync(); if (phase === "loading") { phase = "waiting"; draw(); } return; }
@@ -265,6 +291,8 @@ route("/battle/:id/play", async ({ id }, onLeave) => {
     if (busy) return;
     busy = true; phase = "sending"; draw();
     try {
+      await servePromise;   // savol "ko'rsatildi" xabari serverga yetgan bo'lishi kerak
+      if (unservedOrder === pend.order) { await api("POST", `/battles/${id}/served`, { order_number: pend.order }); unservedOrder = null; }
       const r = await api("POST", `/battles/${id}/answer`, { order_number: pend.order, selected: pend.selected });
       savePending(null); offline.hidden = true; fb = r; answered = r.answered; phase = "feedback";
     } catch (e) {
@@ -274,7 +302,7 @@ route("/battle/:id/play", async ({ id }, onLeave) => {
       }
       savePending(null);
       if (e.code === "time_expired") { toast(e.message, "bad"); busy = false; await sync(); phase = "waiting"; draw(); return; }
-      if (["already_answered", "out_of_order", "not_served", "not_playing"].includes(e.code)) { busy = false; await sync(); if (phase !== "waiting") loadQuestion(); return; }
+      if (["already_answered", "out_of_order", "not_served", "not_playing"].includes(e.code)) { busy = false; await sync(); if (phase !== "waiting") { cache = null; loadQuestion(); } return; }
       fail(e); phase = "question"; selected = null;
     } finally { if (phase !== "sending") busy = false; }
     busy = false; draw();
@@ -288,7 +316,7 @@ route("/battle/:id/play", async ({ id }, onLeave) => {
   }
   async function next() {
     if (fb && fb.finished) { await sync(); if (phase !== "waiting" && alive) { phase = "waiting"; draw(); } return; }
-    loadQuestion();
+    loadQuestion(true);
   }
   function quit() {
     confirmBox("Battle'dan chiqasizmi?", "Hozirgacha bergan javoblaringiz saqlanadi, qolgan savollar javobsiz hisoblanadi. Qaytib kirib bo'lmaydi.", "Chiqish",
@@ -363,7 +391,7 @@ route("/battle/:id/results", async ({ id }) => {
   const me = r.me, root = h("div", { class: "bt bt-results" });
   if (me && me.rank <= 3) { const conf = h("div", { class: "confetti", "aria-hidden": "true" }, ["🎉", "⭐", "🎊", "✨", "🏆", "🎉", "⭐", "🎊"].map((e, i) => h("i", { style: `left:${8 + i * 12}%;animation-delay:${(i % 4) * .15}s`, text: e }))); root.append(conf); setTimeout(() => conf.remove(), 3500); }
   root.append(h("div", { class: "row between" }, h("div", null, h("h1", { text: r.title }), h("p", { class: "muted", style: "margin:0", text: `${BMODE[r.game_mode][0]} ${BMODE[r.game_mode][1]} · ${r.question_count} savol · ${r.players} ishtirokchi · ${fmtDT(r.finished_at)}` })),
-    h("a", { class: "btn ghost sm", href: "#/battles", text: "← Battle'lar" })));
+    h("a", { class: "btn ghost sm", href: "#/battles" }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Battle'lar" }))));
   root.append(h("section", { class: "bt-stage" }, h("div", { class: "bt-stars", "aria-hidden": "true" }), podium(r.items)));
   if (me) root.append(h("section", { class: "card bt-me" }, h("div", { class: "row between", style: "margin:0 0 10px" }, h("strong", { text: `Sizning o'rningiz: ${me.rank} / ${r.players}` }),
     me.rank === 1 ? badge("🏆 G'olib", "ok") : me.rank <= 3 ? badge("Sovrindor", "ok") : null),
@@ -398,5 +426,5 @@ async function battleHistorySection() {
   await load();
   return card("⚔️ Battle tarixi (oxirgi 20 ta)", box);
 }
-route("/battles/history", async () => h("div", { class: "bt" }, h("div", { class: "row between" }, h("h1", { text: "Battle tarixi" }), h("a", { class: "btn ghost sm", href: "#/battles", text: "← Battle'lar" })),
+route("/battles/history", async () => h("div", { class: "bt" }, h("div", { class: "row between" }, h("h1", { text: "Battle tarixi" }), h("a", { class: "btn ghost sm", href: "#/battles" }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Battle'lar" }))),
   card("Oxirgi 20 ta Battle", await battleHistoryList())));

@@ -5,12 +5,12 @@
 **A modern, fast, self-hosted theory-learning platform for driving schools.**
 Practice tests, exam simulation, group management, finance and a multiplayer quiz — in a single lightweight FastAPI app.
 
-![Version](https://img.shields.io/badge/version-2.12.1-6e8efb?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.13.0-6e8efb?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![Frontend](https://img.shields.io/badge/frontend-vanilla%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Tests](https://img.shields.io/badge/tests-253%20passing-2ea44f?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-256%20passing-2ea44f?style=flat-square)
 ![UI language](https://img.shields.io/badge/UI-Uzbek%20🇺🇿-1eb53a?style=flat-square)
 
 [Screenshots](#-screenshots) · [Features](#-features) · [Quick start](#-quick-start) · [Deployment](#-deployment) · [Configuration](#-configuration) · [Security](#-security) · [Changelog](CHANGELOG.md)
@@ -128,8 +128,8 @@ All screenshots use the bundled demo data (dark theme by default; a light theme 
 - **Practice mode** with instant answers and explanations, and **exam mode** with a timer, results revealed only after submission, and resume-after-refresh.
 - **Tickets**, **marathons** (20–200 questions), **daily study**, a **mistakes list** (a mistake is "mastered" after 3 correct answers in a row), topic analytics, goals, weekly progress and streaks, an **exam readiness score**, **saved questions with notes**, **daily quests** an **activity calendar**, an **exam-date study plan**, **spaced-repetition reviews** and **faster loading via an app-shell cache (PWA)**. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is planned next.
 - **Road-sign library** with groups, meanings and similar-sign hints; **lesson mini-tests**.
-- **XP ranking** (group / branch / global, weekly and all-time), **14 medals** with 8+ levels, **friends** and profiles, optional Telegram-style **online / last-seen** status.
-- **Battle** — a Kahoot-style multiplayer quiz (Accuracy or Kahoot-style scoring), with hidden results until everyone finishes and automatic handling of inactive players.
+- **XP ranking** (group / branch / global, weekly and all-time), **14 medals** with 8+ levels, **friends** and profiles, optional Telegram-style **online / last-seen** status and **birthday** visibility. Both are **hidden by default** and each student switches them on or off separately with toggle switches in the profile privacy settings.
+- **Battle** — a Kahoot-style multiplayer quiz (Accuracy or Kahoot-style scoring) that preloads all questions and images during the countdown for synchronized starts on slow connections, with hidden results until everyone finishes and automatic handling of inactive players.
 - Attendance, payments and debt overview, messages and notifications.
 
 ### For teachers
@@ -157,7 +157,7 @@ All screenshots use the bundled demo data (dark theme by default; a light theme 
 
 ## 🎨 Design & performance
 
-- **"Liquid Glass"** look in a **black · lime · periwinkle · frozen-water** palette: black base, lime reserved for primary actions (buttons, logo), periwinkle for active states, links and charts, icy-aqua glass glows with periwinkle→aqua Fresnel edges. **Dark theme is the default**; light mode uses a frozen-water background with black text, periwinkle links and lime buttons. SVG refraction on high-end Chromium.
+- **iOS 18-inspired system palette:** crisp flat surfaces and full-width translucent bars using Apple system colors — dark mode (`#000000` background, `#1C1C1E` surfaces, `#0A84FF` system blue, `#30D158` green, `#FF9F0A` orange, `#FF453A` red) is the default, with a matching light mode (`#F2F2F7` grouped background, `#FFFFFF` cards, `#007AFF` blue). Toggle switches, icon-assisted navigation, and compact profile controls keep the UI clean on both mobile and desktop.
 - **Adaptive quality** (`frontend/js/quality.js`): picks `q-high` / `q-mid` / `q-low` from device memory, CPU cores, network, reduced-motion and measured frame time. Low tier disables blur, shadows and animations — the UI stays clean on cheap Android phones and slow connections.
 - **Mobile-first:** bottom tab bar with a "More" sheet, large tap targets, no hamburger menu.
 - [Phosphor](https://phosphoricons.com) vector icons, system fonts only (no external requests), CSP-safe styling.
@@ -172,7 +172,7 @@ All screenshots use the bundled demo data (dark theme by default; a light theme 
 | Auth | Server-side sessions (HttpOnly cookie), Argon2id, CSRF token |
 | Frontend | Vanilla JS, HTML, CSS — no build step, no framework |
 | Deploy | Ubuntu / Debian, systemd, nginx, Let's Encrypt |
-| Tests | pytest (253 passing) |
+| Tests | pytest (256 passing) |
 
 ## 🚀 Quick start
 
@@ -207,8 +207,8 @@ A VS Code debug profile is included (`.vscode/launch.json` → **Barkamol: FastA
 
 | Role | Username | Password |
 |---|---|---|
-| Teacher | `ustoz1`, `ustoz2` | `Demo12345` |
-| Student | `ali`, `vali`, `sami` | `Demo12345` |
+| Teacher | `ustoz1`, `ustoz2` | `Demo-2026!` |
+| Student | `ali`, `vali`, `sami` | `Demo-2026!` |
 | Developer / Founder | the one you created | the one you chose |
 
 > Never load demo data in production.
@@ -302,7 +302,7 @@ barkamol/
 │  │  ├─ routers/     auth, founder, content, teacher, student, battles, social,
 │  │  │               profile, notifications, media, site
 │  │  └─ services/    business logic (auth, finance, exam, battles, assignments, usage, …)
-│  └─ tests/          253 tests (service level + security)
+│  └─ tests/          256 tests (service level + security)
 ├─ frontend/
 │  ├─ index.html  app.html  404.html
 │  ├─ css/            tokens.css  glass.css  landing.css  app.css

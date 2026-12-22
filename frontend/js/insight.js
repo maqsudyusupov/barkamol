@@ -24,12 +24,12 @@ async function teacherRiskCard() {
   const r = await api("GET", "/teacher/at-risk");
   if (!r.items.length) return card("Xavf ostidagi o'quvchilar", h("p", { class: "muted", text: `${r.checked} ta o'quvchi tekshirildi — hozircha e'tibor talab qiladigani yo'q 👍` }));
   return card(`Xavf ostidagi o'quvchilar (${r.items.length})`, riskTable(r.items.slice(0, 5), true),
-    r.items.length > 5 ? h("a", { href: "#/teacher/risk", text: `Hammasi (${r.items.length}) →` }) : null);
+    r.items.length > 5 ? h("a", { class: "btn ghost sm", href: "#/teacher/risk" }, h("span", { class: "lbl-t", text: `Hammasi (${r.items.length})` }), icon("arrow-right")) : null);
 }
 route("/teacher/risk", async () => {
   if (state.user.role !== "teacher") return false;
   const r = await api("GET", "/teacher/at-risk");
-  return h("div", null, h("a", { href: "#/", text: "← Guruhlar" }), h("h1", { text: "Xavf ostidagi o'quvchilar" }),
+  return h("div", null, h("a", { class: "btn ghost sm", href: "#/" }, icon("arrow-left"), h("span", { class: "lbl-t", text: "Guruhlar" })), h("h1", { text: "Xavf ostidagi o'quvchilar" }),
     h("p", { class: "muted", text: "Faolsizlik, past aniqlik, ko'p xato, davomat va yaqinlashgan imtihon bo'yicha avtomatik hisoblanadi." }), card(null, riskTable(r.items, true)));
 });
 

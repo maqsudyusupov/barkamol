@@ -1,94 +1,150 @@
 /* ============================================================
-   Barkamol — yagona dizayn tizimi: «suyuq shisha» + Pinterest pastel ranglari
-   Tun rejimi asosiy. Ochiq sahifa ham, o'quv platformasi ham shu tokenlardan foydalanadi.
+   Barkamol — iOS 18 system color palette & design tokens
+   Dark mode is default; both the landing page and app share these tokens.
    ============================================================ */
 :root {
   color-scheme: dark;
-  --ease: cubic-bezier(.32, .72, 0, 1); --ease-out: cubic-bezier(.22, 1, .36, 1);
-  /* palitra: qora · lime · periwinkle · muzlagan suv. Qora asos, lime — asosiy aksent (tugma, faol holat), periwinkle va muzlagan suv — shisha nurlari */
-  --bg: #070810; --text: #f3f5fa; --muted: #9fa5bd;
-  --primary: #a3aeff; --primary-2: #c9d0ff; --primary-text: #0b0d18; --on-grad: #0a0c08; --on-grad2: #0b0d18; --primary-soft: rgba(163, 174, 255, .16);
-  --pink: #b9c1ff; --peach: #dfff8a; --mint: #8fe6d8; --sky: #a9e8f6;
-  --ok: #6fe3a8; --ok-soft: rgba(111, 227, 168, .16); --warn: #f0cb7c; --warn-soft: rgba(240, 203, 124, .18); --bad: #ff8fa3; --bad-soft: rgba(255, 143, 163, .18);
-  --gold: #e2ff63; --orange: #ffb27d; --purple: #929fff; --teal: #8fe6d8;
-  /* shisha: chapda periwinkle, o'ngda muzlagan suv Fresnel qirralari */
-  --surface: rgba(24, 27, 42, .60); --surface-solid: #10121c; --surface2: rgba(255, 255, 255, .07); --border: rgba(255, 255, 255, .105);
-  --glass-hi: rgba(255, 255, 255, .22); --glass-edge: rgba(236, 240, 255, .13); --field: rgba(255, 255, 255, .06);
-  --sheen: rgba(214, 224, 255, .085); --rim-l: rgba(146, 159, 255, .30); --rim-r: rgba(169, 232, 246, .28); --glow: rgba(146, 159, 255, .17);
-  --shadow-c: rgba(0, 0, 0, .72);
-  --shadow: 0 14px 34px -16px var(--shadow-c);
-  --shadow-lg: 0 32px 74px -22px rgba(0, 0, 0, .85);
-  --blur: blur(16px) saturate(1.5);
-  --radius: 24px; --r-md: 18px; --r-sm: 13px;
+  --ease: cubic-bezier(.32, .72, 0, 1);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+
+  /* iOS 18 Dark System Palette */
+  --bg: #000000;
+  --text: #ffffff;
+  --muted: #98989f;
+  --primary: #0a84ff;
+  --primary-2: #409cff;
+  --primary-text: #ffffff;
+  --on-grad: #ffffff;
+  --on-grad2: #ffffff;
+  --primary-soft: rgba(10, 132, 255, .18);
+
+  --pink: #ff375f;
+  --peach: #ff9f0a;
+  --mint: #63e6e2;
+  --sky: #64d2ff;
+  --ok: #30d158;
+  --ok-soft: rgba(48, 209, 88, .18);
+  --warn: #ff9f0a;
+  --warn-soft: rgba(255, 159, 10, .18);
+  --bad: #ff453a;
+  --bad-soft: rgba(255, 69, 58, .18);
+  --gold: #ffd60a;
+  --orange: #ff9f0a;
+  --purple: #5e5ce6;
+  --teal: #40c8e0;
+
+  /* iOS 18 Dark Surfaces & Separators */
+  --surface: #1c1c1e;
+  --surface-solid: #1c1c1e;
+  --surface2: rgba(120, 120, 128, .24);
+  --field: #2c2c2e;
+  --border: rgba(84, 84, 88, .65);
+  --bar: rgba(28, 28, 30, .85);
+  --glass-hi: transparent;
+  --glass-edge: transparent;
+  --sheen: transparent;
+  --rim-l: transparent;
+  --rim-r: transparent;
+  --glow: transparent;
+  --shadow-c: rgba(0, 0, 0, .55);
+  --shadow: 0 0 0 0 transparent;
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, .48);
+  --blur: saturate(1.8) blur(20px);
+  --radius: 12px;
+  --r-md: 12px;
+  --r-sm: 10px;
+
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
-  --mesh-a: rgba(130, 145, 255, .46); --mesh-b: rgba(169, 232, 246, .24); --mesh-c: rgba(130, 145, 255, .22); --mesh-d: rgba(169, 232, 246, .16);
-  --grad: linear-gradient(150deg, #e0ff63, #bdf02c 55%, #a2dc28);
-  --grad-2: linear-gradient(150deg, #c3cbff, #8f9cff 60%, #7585f5);
-  --silver: linear-gradient(180deg, #ffffff, #c9d4f4);
-  --btn-glow: rgba(190, 240, 50, .5);
-  /* landing nomlari (moslik uchun) */
-  --ink: var(--text); --line: var(--border); --accent: var(--primary); --on-accent: #0b0d18; --accent-soft: var(--primary-soft); --sign-blue: var(--purple);
-  --ok-bg: var(--ok-soft); --road-line: var(--border); --asphalt: #05060a;
-  --font-display: var(--font); --font-body: var(--font);
+  --grad: linear-gradient(#0a84ff, #0a84ff);
+  --grad-2: linear-gradient(#5e5ce6, #5e5ce6);
+  --silver: linear-gradient(#0a84ff, #0a84ff);
+  --btn-glow: transparent;
+
+  /* Landing aliases */
+  --ink: var(--text);
+  --line: var(--border);
+  --accent: var(--primary);
+  --on-accent: #ffffff;
+  --accent-soft: var(--primary-soft);
+  --sign-blue: var(--purple);
+  --ok-bg: var(--ok-soft);
+  --road-line: var(--border);
+  --asphalt: #000000;
+  --font-display: var(--font);
+  --font-body: var(--font);
 }
+
 :root[data-theme="light"] {
   color-scheme: light;
-  /* ochiq rejim: muzlagan suv fon, qora matn, periwinkle havolalar, lime tugmalar */
-  --bg: #e9f6fa; --text: #0b0d14; --muted: #566074;
-  --primary: #4a58dc; --primary-2: #7a88ff; --primary-text: #ffffff; --on-grad: #0a0c08; --on-grad2: #ffffff; --primary-soft: rgba(74, 88, 220, .11);
-  --pink: #8d98f2; --peach: #b9e020; --mint: #2bb5a2; --sky: #3aa6c8;
-  --ok: #14894f; --ok-soft: rgba(20, 137, 79, .12); --warn: #a86a06; --warn-soft: rgba(168, 106, 6, .13); --bad: #cf3452; --bad-soft: rgba(207, 52, 82, .11);
-  --gold: #8fae0c; --orange: #d9783c; --purple: #5a68ea; --teal: #1d9f90;
-  --surface: rgba(255, 255, 255, .64); --surface-solid: #f6fcfe; --surface2: rgba(50, 80, 130, .07); --border: rgba(40, 70, 120, .13);
-  --glass-hi: rgba(255, 255, 255, .95); --glass-edge: rgba(255, 255, 255, .8); --field: rgba(255, 255, 255, .8);
-  --sheen: rgba(255, 255, 255, .8); --rim-l: rgba(255, 255, 255, .92); --rim-r: rgba(146, 159, 255, .24); --glow: rgba(169, 232, 246, .34);
-  --shadow-c: rgba(40, 70, 120, .28);
-  --shadow-lg: 0 28px 60px -22px rgba(40, 70, 120, .38);
-  --mesh-a: rgba(169, 232, 246, .80); --mesh-b: rgba(190, 199, 255, .62); --mesh-c: rgba(214, 255, 120, .42); --mesh-d: rgba(206, 242, 250, .70);
-  --grad: linear-gradient(150deg, #dcff5a, #b4ea25);
-  --grad-2: linear-gradient(150deg, #8f9cff, #5563e8);
-  --silver: linear-gradient(180deg, #11131c, #566074);
-  --btn-glow: rgba(150, 200, 20, .5);
-  --asphalt: #1a2030;
+
+  /* iOS 18 Light System Palette (accessible contrast) */
+  --bg: #f2f2f7;
+  --text: #000000;
+  --muted: #6c6c70;
+  --primary: #007aff;
+  --primary-2: #3395ff;
+  --primary-text: #ffffff;
+  --on-grad: #ffffff;
+  --on-grad2: #ffffff;
+  --primary-soft: rgba(0, 122, 255, .12);
+
+  --pink: #ff2d55;
+  --peach: #ff9500;
+  --mint: #00c7be;
+  --sky: #32ade6;
+  --ok: #248a3d;
+  --ok-soft: rgba(52, 199, 89, .16);
+  --warn: #c93400;
+  --warn-soft: rgba(255, 149, 0, .16);
+  --bad: #d70015;
+  --bad-soft: rgba(255, 59, 48, .13);
+  --gold: #b25000;
+  --orange: #ff9500;
+  --purple: #5856d6;
+  --teal: #30b0c7;
+
+  /* iOS 18 Light Surfaces & Separators */
+  --surface: #ffffff;
+  --surface-solid: #ffffff;
+  --surface2: rgba(120, 120, 128, .12);
+  --field: #ffffff;
+  --border: rgba(60, 60, 67, .22);
+  --bar: rgba(249, 249, 249, .88);
+  --shadow-c: rgba(0, 0, 0, .12);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, .14);
+  --grad: linear-gradient(#007aff, #007aff);
+  --grad-2: linear-gradient(#5856d6, #5856d6);
+  --silver: linear-gradient(#007aff, #007aff);
+  --asphalt: #f2f2f7;
 }
-/* sifat darajalari (js/quality.js): blur faqat yuqori qatlamlarda va qurilma kuchiga qarab */
-html.q-mid { --blur: blur(10px) saturate(1.3); }
-html.q-high { --blur: blur(20px) saturate(1.6); }
+
+/* Quality tiers (js/quality.js) */
+html.q-mid { --blur: saturate(1.5) blur(12px); }
+html.q-high { --blur: saturate(1.8) blur(20px); }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-/* jonli shisha foni: pastel/aurora gradient dog'lar (qimirlamaydi — kuchsiz telefonda ham yengil) */
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(56vmax 46vmax at 8% -6%, var(--mesh-a), transparent 64%),
-    radial-gradient(48vmax 42vmax at 104% 4%, var(--mesh-b), transparent 64%),
-    radial-gradient(58vmax 48vmax at 78% 106%, var(--mesh-c), transparent 64%),
-    radial-gradient(42vmax 38vmax at -6% 94%, var(--mesh-d), transparent 64%); }
 h1, h2, h3 { letter-spacing: -.02em; }
-::selection { background: color-mix(in srgb, var(--purple) 35%, transparent); }
+::selection { background: color-mix(in srgb, var(--primary) 30%, transparent); }
 a { color: var(--primary); }
 
-/* nafas oluvchi fon (faqat transform — GPU, yuqori va o'rta daraja) */
-@keyframes breathe { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(0, -1.2%, 0) scale(1.07); } }
-html.q-high body::before, html.q-mid body::before { will-change: transform; animation: breathe 30s var(--ease) infinite alternate; }
-html.rm body::before { animation: none; will-change: auto; }
-/* sahifa almashganda yumshoq paydo bo'lish */
-@keyframes rise { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
-html.q-high #view > *, html.q-mid #view > * { animation: rise .42s var(--ease-out) both; }
+/* Smooth view entrance */
+@keyframes rise { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
+html.q-high #view > *, html.q-mid #view > * { animation: rise .32s var(--ease-out) both; }
 html.rm #view > * { animation: none; }
 
-/* ikonkalar */
+/* Icons */
 .ic { width: 1.2em; height: 1.2em; flex: none; vertical-align: -.2em; display: inline-block; }
 .ic.em { width: 1.1em; height: 1.1em; vertical-align: -.17em; }
-.ic.em[data-i="fire"] { color: var(--orange); } .ic.em[data-i="trophy"], .ic.em[data-i="star"], .ic.em[data-i="crown"], .ic.em[data-i="medal"], .ic.em[data-i="diamond"], .ic.em[data-i="lightning"], .ic.em[data-i="sparkle"] { color: var(--gold); }
-.ic.em[data-i="check-circle"], .ic.em[data-i="check"] { color: var(--ok); } .ic.em[data-i="x-circle"], .ic.em[data-i="warning-circle"], .ic.em[data-i="target"], .ic.em[data-i="prohibit"] { color: var(--bad); }
-.ic.em[data-i="warning"], .ic.em[data-i="lock"] { color: var(--warn); } .ic.em[data-i="confetti"], .ic.em[data-i="rocket"] { color: var(--purple); } .ic.em[data-i="lightbulb"] { color: var(--gold); }
+.ic.em[data-i="fire"] { color: var(--orange); }
+.ic.em[data-i="trophy"], .ic.em[data-i="star"], .ic.em[data-i="crown"], .ic.em[data-i="medal"], .ic.em[data-i="diamond"], .ic.em[data-i="lightning"], .ic.em[data-i="sparkle"], .ic.em[data-i="lightbulb"] { color: var(--gold); }
+.ic.em[data-i="check-circle"], .ic.em[data-i="check"] { color: var(--ok); }
+.ic.em[data-i="x-circle"], .ic.em[data-i="warning-circle"], .ic.em[data-i="target"], .ic.em[data-i="prohibit"] { color: var(--bad); }
+.ic.em[data-i="warning"], .ic.em[data-i="lock"] { color: var(--warn); }
+.ic.em[data-i="confetti"], .ic.em[data-i="rocket"] { color: var(--purple); }
 .btn .ic.em, .tab .ic.em { color: inherit !important; }
 
-/* yengil rejim: shisha o'rniga oddiy qattiq yuza */
-html.lite, html.lite[data-theme="dark"], html.lite[data-theme="light"] { --blur: none; --surface: var(--surface-solid); --field: var(--surface-solid); }
-/* yengil rejim: harakatsiz fon, bitta arzon gradient (fixed qatlam yo'q) */
-html.lite body::before { display: none; }
-html.lite body { background: radial-gradient(90vmax 60vmax at 0 0, var(--mesh-a), transparent 70%), radial-gradient(90vmax 60vmax at 100% 100%, var(--mesh-b), transparent 70%), var(--bg); }
-@media (prefers-reduced-transparency: reduce) { :root { --blur: none; --surface: var(--surface-solid); --field: var(--surface-solid); } }
+/* Lite mode & reduced transparency */
+html.lite, html.lite[data-theme="dark"], html.lite[data-theme="light"] { --blur: none; --bar: var(--surface-solid); }
+@media (prefers-reduced-transparency: reduce) { :root { --blur: none; --bar: var(--surface-solid); } }

@@ -168,7 +168,7 @@ def report(conn, date_str: str | None = None, role: str | None = None) -> dict:
 
 def presence_of(conn, user_id: int) -> dict:
     """Boshqa o'quvchiga ko'rinadigan holat: onlayn / oxirgi faollik. O'quvchi yashirgan bo'lsa hech narsa ko'rsatilmaydi."""
-    r = conn.execute("SELECT u.last_seen_at, COALESCE(s.show_online,1) AS show_online,"
+    r = conn.execute("SELECT u.last_seen_at, COALESCE(s.show_presence,0) AS show_online,"
                      " EXISTS(SELECT 1 FROM user_sessions x WHERE x.user_id=u.id AND x.revoked_at IS NULL AND x.last_seen_at>?) AS online "
                      "FROM users u LEFT JOIN students s ON s.user_id=u.id WHERE u.id=?", (online_cutoff(), user_id)).fetchone()
     if not r or not r["show_online"]:
