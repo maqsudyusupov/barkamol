@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.13.1] — 2026-12-22
+
+### Changed
+- **Leaderboard UI/UX:** redesigned the scope and period filters as full-width iOS 18 segmented controls with matching icons for every option, and tucked the scoring rules into a collapsible details box.
+
+### Fixed
+- Eliminated the last conflicting `.btn.ghost.on` color override and bumped the Service Worker cache version so active segmented buttons always render crisp white text and icons on blue.
+
 ## [2.13.0] — 2026-12-22
 
 ### Added

@@ -488,13 +488,16 @@ route("/leaderboard", async () => {
       ? "Shu hafta: ballar har dushanba 0 dan boshlanadi va umumiy ballingizga ta'sir qilmaydi."
       : "Hammasi: umumiy ball. Faol bo'lmasangiz ball kamayadi: 2 kun kechiriladi, keyin har kuni ~3% (kamida 3 ball) ayriladi.";
   };
-  const seg = (key, opts) => h("div", { class: "seg", role: "group" }, opts.map(([v, label]) =>
-    h("button", { class: "btn ghost sm" + (st[key] === v ? " on" : ""), type: "button", text: label, "aria-pressed": String(st[key] === v), onclick: () => { st[key] = v; draw(); load(); } })));
-  const bar = h("div", { class: "row" });
-  const draw = () => clear(bar).append(seg("scope", [["group", "Guruhim"], ["branch", "Filialim"], ["all", "Umumiy"]]), seg("period", [["week", "Shu hafta"], ["all", "Hammasi"]]));
+  const seg = (key, opts) => h("div", { class: "seg", role: "group" }, opts.map(([v, label, ic]) =>
+    h("button", { class: "btn ghost sm no-ic" + (st[key] === v ? " on" : ""), type: "button", "aria-pressed": String(st[key] === v), onclick: () => { st[key] = v; draw(); load(); } }, icon(ic), h("span", { class: "lbl-t", text: label }))));
+  const bar = h("div", { class: "lb-bar" });
+  const draw = () => clear(bar).append(
+    seg("scope", [["group", "Guruhim", "users-three"], ["branch", "Filialim", "buildings"], ["all", "Umumiy", "globe"]]),
+    seg("period", [["week", "Shu hafta", "calendar-blank"], ["all", "Hammasi", "trophy"]]));
   draw(); await load();
-  return h("div", null, h("h1", { text: "Reyting" }), card(null, bar, head, box, note,
-    h("p", { class: "muted small", text: "Ball: faqat tugatilgan va kamida 50% to'g'ri yechilgan testda, har bir to'g'ri javobga +1 (bir savol bir kunda 1 marta). Testni boshlash yoki 50% dan past natija — ball yo'q. Bonus: kuniga 100 ballga yetsangiz +10, 200 dan oshsangiz +30; jami 600 ballga yetsangiz +50 (bir marta)." })));
+  const rules = h("details", { class: "lb-rules" }, h("summary", null, icon("info"), h("span", { text: "Ball hisoblash qoidalari" })), note,
+    h("p", { text: "Ball: faqat tugatilgan va kamida 50% to'g'ri yechilgan testda, har bir to'g'ri javobga +1 (bir savol bir kunda 1 marta). Testni boshlash yoki 50% dan past natija — ball yo'q. Bonus: kuniga 100 ballga yetsangiz +10, 200 dan oshsangiz +30; jami 600 ballga yetsangiz +50 (bir marta)." }));
+  return h("div", null, h("h1", { text: "Reyting" }), card(null, bar, head, box, rules));
 });
 
 /* ---------- tahlil va maqsadlar (REF-07/08/11) ---------- */

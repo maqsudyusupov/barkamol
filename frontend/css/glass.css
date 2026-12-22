@@ -399,7 +399,7 @@ body::before { background:
 .heat-cell.l3 { background: color-mix(in srgb, var(--primary) 74%, transparent); }
 .heat-cell.l4 { background: var(--grad); }
 .heat-legend { display: inline-flex; align-items: center; gap: 3px; }
-.btn.ghost.on { border-color: var(--primary); color: var(--primary); }
+.btn.ghost.on { background: var(--primary); border-color: transparent; color: #fff !important; }
 
 /* ===== v8 (2.10.0): o'qilish qulayligi — savol ekrani (D-01), klaviatura, shrift rejimi, rasmni kattalashtirish ===== */
 html.big-text { font-size: 118%; }
@@ -458,7 +458,17 @@ img.zoomable { cursor: zoom-in; }
 .btn.ghost{background:var(--surface2);color:var(--primary);box-shadow:none}
 .btn.ghost.danger{background:var(--bad-soft,rgba(255,69,58,.15));color:var(--bad)}
 .btn.ghost.danger:hover:not(:disabled){background:var(--bad);color:#fff}
-.seg .btn.on,.seg .btn.ghost.on,.chip.on{background:var(--primary);color:#fff;border-color:transparent}
+.seg{display:inline-flex;gap:3px;padding:3px;border-radius:10px;background:var(--surface2);margin-bottom:0}
+.seg .btn,.seg .btn.ghost{flex:1 1 0;min-height:36px;padding:0 12px;border-radius:8px;background:transparent;color:var(--text);font-weight:500;white-space:nowrap;box-shadow:none}
+.seg .btn:hover:not(:disabled),.seg .btn.ghost:hover:not(:disabled){background:color-mix(in srgb,var(--text) 7%,transparent)}
+.seg .btn.on,.seg .btn.ghost.on,.chip.on{background:var(--primary) !important;color:#fff !important;border-color:transparent;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.seg .btn.on .ic,.seg .btn.ghost.on .ic,.chip.on .ic{color:#fff !important}
+.lb-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.lb-bar .seg{flex:1 1 220px}
+.lb-rules{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--surface2);font-size:13px;color:var(--muted)}
+.lb-rules summary{cursor:pointer;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;list-style:none}
+.lb-rules summary::-webkit-details-marker{display:none}
+.lb-rules p{margin:8px 0 0;line-height:1.45}
 .btn.danger:not(.ghost){background:var(--bad);color:#fff}.btn.ok{background:#34c759;color:#fff}
 input,select,textarea{box-shadow:none}
 .tabs{border-radius:9px;padding:2px;gap:2px}
