@@ -3,11 +3,11 @@
    xavf ostidagilar (U-01), issiqlik xaritasi (U-02), ustoz eslatmalari (U-03), Boshqaruvchi paneli (B-01), davlat imtihoni (B-04),
    savol xabarlari (O-05), dars jadvali (O-08), tizim holati va xato jurnali (R-01/R-02), audit filtrlari (B-08). */
 
-const LEVEL = { high: ["Yuqori", "bad"], medium: ["O'rta", "warn"] };
+const RISK_LEVEL = { high: ["Yuqori", "bad"], medium: ["O'rta", "warn"] };
 const fmtN = (n) => (n == null ? "—" : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " "));
 
 /* oddiy ustunli diagramma (rasm emas: DOM, shuning uchun CSP'ga to'g'ri keladi) */
-function barChart(title, labels, values, fmt = fmtN) {
+function monthBarChart(title, labels, values, fmt = fmtN) {
   const max = Math.max(1, ...values);
   return h("div", { class: "barchart", role: "img", "aria-label": `${title}: ` + labels.map((l, i) => `${l} ${fmt(values[i])}`).join(", ") },
     h("div", { class: "bc-title", text: title }),
@@ -18,7 +18,7 @@ function barChart(title, labels, values, fmt = fmtN) {
 /* ---------------- U-01: xavf ostida ---------------- */
 function riskTable(items, link) {
   return table(["O'quvchi", "Guruh", "Daraja", "Sabablar"], items.map((x) => [link ? h("a", { href: `#/teacher/students/${x.id}`, text: `${x.last_name} ${x.first_name}` }) : `${x.last_name} ${x.first_name}`,
-    x.group_name, badge(LEVEL[x.level][0], LEVEL[x.level][1]), h("ul", { class: "reasons" }, x.reasons.map((t) => h("li", { text: t })))]), "Hozircha e'tibor talab qiladigan o'quvchi yo'q 👍");
+    x.group_name, badge(RISK_LEVEL[x.level][0], RISK_LEVEL[x.level][1]), h("ul", { class: "reasons" }, x.reasons.map((t) => h("li", { text: t })))]), "Hozircha e'tibor talab qiladigan o'quvchi yo'q 👍");
 }
 async function teacherRiskCard() {
   const r = await api("GET", "/teacher/at-risk");
@@ -90,8 +90,8 @@ async function founderOverview() {
   const o = await api("GET", "/founder/overview"), t = o.trend, lab = t.months.map((m) => fmtMonth(m));
   return h("div", null,
     card("E'tibor talab qiladi", o.attention.length ? h("ul", { class: "attn" }, o.attention.map((a) => h("li", null, h("a", { href: "#" + a.href }, h("strong", { text: a.count }), ` ${a.text}`)))) : h("p", { class: "muted", text: "Hozircha shoshilinch narsa yo'q 👍" })),
-    card("So'nggi 6 oy", h("div", { class: "grid two" }, barChart("Yangi o'quvchilar", lab, t.new_students), barChart("Tushum (so'm)", lab, t.income, fmtN),
-      barChart("Test urinishlari", lab, t.attempts), barChart("Davlat imtihonidan o'tganlar", lab, t.state_exam_passed))),
+    card("So'nggi 6 oy", h("div", { class: "grid two" }, monthBarChart("Yangi o'quvchilar", lab, t.new_students), monthBarChart("Tushum (so'm)", lab, t.income, fmtN),
+      monthBarChart("Test urinishlari", lab, t.attempts), monthBarChart("Davlat imtihonidan o'tganlar", lab, t.state_exam_passed))),
     card("Filiallar taqqoslashi", table(["Filial", "O'quvchilar", "Guruhlar", "Shu oy tushum", "Qarz", "Shu hafta faol"], o.branches.map((b) => [b.name, b.students, b.groups, uzs(b.income_month), uzs(b.debt), `${b.active_week} / ${b.students}`]), "Filial yo'q")));
 }
 

@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Older entries were condensed when the documentation was translated to English.
 
+## [2.12.2] — 2026-12-22
+
+### Fixed
+- Developer, Founder and Teacher dashboards could not load: `insight.js` redeclared the `LEVEL` and `barChart` names used by other scripts (`founderOverview` / `teacherRiskCard is not defined`).
+- The “At-risk” and “State exam” pages showed “Page not found” (the same cause).
+- Weak passwords (`12345678`, `password`, `qwerty123`, etc.) are rejected again.
+
+
 ## [2.12.1] — 2026-12-22
 ### Fixed
 - Prava importer failed with `FOREIGN KEY constraint failed` on databases whose older tables still carried foreign keys to the content tables. FK enforcement is now suspended only for the import transaction (restored afterwards), and nullable references to deleted rows are set to NULL. Regression test added (253 tests).
